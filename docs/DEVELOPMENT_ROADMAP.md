@@ -15,6 +15,8 @@ The unanswered question is whether the retained UI can support safe, responsive 
 
 ## Phase 2 · Establish reliable builds and automation
 
+**Status** · Linux implementation and local verification complete. Hosted CI and the Windows control harness await execution. See [results](PHASE_2_RESULTS.md), [build instructions](LINUX_BUILD.md) and the [fixture manifest](../Tests/FIXTURES.md).
+
 **Dependencies** · D01, D05, D08, D10. Start with the version fallback and portable fixture runner in separate reviewable changes.
 
 1. Support tagged checkouts, untagged forks and source archives. Generate protobuf files under intermediate outputs. Build portable projects explicitly on Linux and preserve Windows net481 and net8 coverage.

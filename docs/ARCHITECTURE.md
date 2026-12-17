@@ -1,5 +1,7 @@
 # CANopenEditorSuite architecture assessment
 
+> This section records the Phase 1 baseline. See [Phase 2 results](PHASE_2_RESULTS.md) for the updated build, CLI and test status.
+
 Phase 1 · 17 December 2026 · `development/architecture-analysis` at `f82f9d0`
 
 **Modernize EDSEditorGUI2 incrementally.** Keep Avalonia, the desktop shell, useful controls and headless tests. Replace its independent editing model with a shared document service backed by libEDSsharp. Keep WinForms available as the Windows compatibility editor until Linux can reliably save, reopen and generate equivalent firmware artifacts.

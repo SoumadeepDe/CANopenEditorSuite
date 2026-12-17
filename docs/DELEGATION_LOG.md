@@ -1,6 +1,14 @@
 # Delegation and verification log
 
+## Phase 2 · Linux build and automation
+
+17 December 2026 · Codex rechecked the local Ollama backend with `craft-anything-cli ai list`. The first setup turn was interrupted before a usable worker response arrived. One completed standalone test-design request used `craft-anything-cli chat --backend Qwen3-Coder-30B` from /tmp with no tool or file access requested.
+
+**Accepted and extended** · In 11.50 seconds the worker suggested missing input, missing required arguments, unsupported output type and an invalid explicit type. Codex separated invalid extensions from conflicting exporter names, added file preservation checks, and independently implemented the [process tests](../Tests/CLITest.cs). The cases ran against the built CLI on Linux in Debug and Release. See [Phase 2 results](PHASE_2_RESULTS.md). No worker-generated code was applied. Build logic, exit codes, compatibility decisions and all code review stayed with Codex.
+
 ## Phase 1 · Architecture assessment
+
+> This section records the Phase 1 baseline. See [Phase 2 results](PHASE_2_RESULTS.md) for the updated build, CLI and test status.
 
 17 December 2026 · Phase 1 · `development/architecture-analysis` at `f82f9d0`
 

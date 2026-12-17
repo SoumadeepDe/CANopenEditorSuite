@@ -1,5 +1,7 @@
 # Feature matrix
 
+> This section records the Phase 1 baseline. See [Phase 2 results](PHASE_2_RESULTS.md) for the updated build, CLI and test status.
+
 Phase 1 · baseline `f82f9d0`. **Wired** means a source path exists. **Partial** means only part of the workflow exists. **Stub** indicates visible controls without a complete action. **—** means no corresponding path was found in the reviewed host. These are implementation observations, not test pass results. Phase numbers refer to the [roadmap](DEVELOPMENT_ROADMAP.md).
 
 ## Editor workflows

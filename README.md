@@ -19,7 +19,11 @@ This repository is home to three projects:
 - [A CLI](https://github.com/CANopenNode/CANopenEditor/blob/main/EDSSharp/README.md), used for simple conversions across all supported formats.
 - [A GUI](https://github.com/CANopenNode/CANopenEditor/blob/main/EDSEditorGUI/README.md) for full manipulation of your CANopen files [which is being rewritten to be more multi platform](https://github.com/CANopenNode/CANopenEditor/blob/main/EDSEditorGUI2/README.md).
 
-How to use
+Linux development
+--------
+Use the [Linux build and test guide](docs/LINUX_BUILD.md) for the .NET 8 CLI, library and Avalonia editor. Run `./build/linux.sh Release` from the repository root. GUI2 is still under development.
+
+Windows release binaries
 --------
 1. [Download the latest release's binary zip file](https://github.com/CANopenNode/CANopenEditor/releases). DO NOT DOWNLOAD SOURCE CODE.
 2. Unzip it.
@@ -62,7 +66,7 @@ File structure
 --------
 The main files and directories you'll need to understand are:
 - [setup.nsi](https://github.com/CANopenNode/CANopenEditor/blob/main/setup.nsi) is the Windows installer.
-- [Makefile](https://github.com/CANopenNode/CANopenEditor/blob/main/Makefile) is the Linux installation and manipulation script.
+- [build/linux.sh](build/linux.sh) builds and tests the portable projects. The older [Makefile](Makefile) targets the WinForms editor.
 - [EDSEditorGUI](https://github.com/CANopenNode/CANopenEditor/tree/main/EDSEditorGUI) directory is the old GUI. Fully functional but only works on Windows.
 - [EDSEditorGUI2](https://github.com/CANopenNode/CANopenEditor/tree/main/EDSEditorGUI2) directory is the new GUI. It is not fully finished yet but is meant to work on any Windows, Mac or Linux OS.
 - [EDSSharp](https://github.com/CANopenNode/CANopenEditor/tree/main/EDSSharp) directory is the CLI. It is only meant for simple conversions for now.

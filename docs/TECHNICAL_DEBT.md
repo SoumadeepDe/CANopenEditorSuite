@@ -1,5 +1,7 @@
 # Technical debt and failure analysis
 
+> This section records the Phase 1 baseline. See [Phase 2 results](PHASE_2_RESULTS.md) for the updated build, CLI and test status.
+
 Phase 1 · `f82f9d0`. Priorities reflect impact on a Linux release. P0 blocks dependable builds, preservation of user data or reliable output. P1 is required before shipping the affected feature. P2 is follow-up work. **Observed** identifies local checks or probes. **Source** identifies a concrete code path. **Risk** describes a consequence that still needs a runtime test.
 
 ## P0 · Build, data and output integrity

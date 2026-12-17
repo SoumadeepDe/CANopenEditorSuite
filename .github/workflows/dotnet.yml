@@ -2,11 +2,37 @@ name: .NET
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, "development/**" ]
   pull_request:
     branches: [ main ]
 
 jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        configuration: [Debug, Release]
+    steps:
+    - uses: actions/checkout@v7
+    - uses: actions/setup-dotnet@v6
+      with:
+        global-json-file: build/global.json
+    - name: Build portable projects and run both suites
+      run: ./build/linux.sh ${{ matrix.configuration }}
+    - name: Verify version metadata and incremental generation
+      run: |
+        ./build/check-linux-build.sh ${{ matrix.configuration }}
+        git diff --exit-code HEAD
+        test ! -e libEDSsharp/proto/CanOpen.cs
+    - uses: actions/upload-artifact@v7
+      if: always()
+      with:
+        name: linux-${{ matrix.configuration }}-tests
+        path: |
+          Tests/bin/${{ matrix.configuration }}/results/*.trx
+          GUITests/bin/${{ matrix.configuration }}/results/*.trx
+
   build:
     strategy:
       matrix:
@@ -14,7 +40,6 @@ jobs:
         configuration: [Debug, Release]
 
     runs-on: windows-latest
-#    runs-on: ubuntu-latest # Error: setup-msbuild can only be run on Windows runners
     steps:
     - name: Checkout
       uses: actions/checkout@v7
@@ -55,6 +80,11 @@ jobs:
       if: matrix.dotnet == 'net8'
       run: |
           dotnet test --no-build --verbosity normal GUITests\bin\${{ matrix.configuration }}\${{ matrix.dotnet }}*\GUITests.dll
+    - name: WinForms control regressions
+      if: matrix.dotnet == 'net481'
+      shell: pwsh
+      run: |
+        ./EditorRegressionTests/run-tests.ps1 -Platform x64 -Configuration ${{ matrix.configuration }} -EditorDirectory "$PWD/EDSEditorGUI/bin/${{ matrix.configuration }}/net481"
     - name: Upload Artifact
       uses: actions/upload-artifact@v7
       with:

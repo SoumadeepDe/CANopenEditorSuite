@@ -1,6 +1,8 @@
 EDSSharp
 =============
 
+See the [build guide and CLI contract](../docs/LINUX_BUILD.md) for examples, format selection and exit codes. The CLI accepts one EDS or XDD input. Run `EDSSharp --help` for the output types available in your build.
+
 A C# CanOpen EDS (Electronic Data Sheet) library, CLI convertor and GUI editor.
 
 This application is designed to load/save/edit and create EDS/DCF/XDC file for CANopen and also to generate the object dictionary for CANopenNode (V1.3 and newer) to aid development of CANopenNode devices.
