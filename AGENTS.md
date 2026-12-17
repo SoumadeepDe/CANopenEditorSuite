@@ -10,10 +10,12 @@ high-risk changes under direct review.
 
 ## Local delegation
 
-Delegate suitable routine analysis and programming to local Ollama models through
-Craft Anything. Use **Qwen3-Coder-30B** (`qwen3-coder:30b`) as the primary worker.
-Good candidates include tracing a small code path, identifying edge cases,
-drafting unit tests, and proposing a focused patch.
+Prioritize minimizing cloud tokens over turnaround time. Default to local Ollama
+through Craft Anything for routine analysis and programming. Use
+**Qwen3-Coder-30B** (`qwen3-coder:30b`) first. For substantial tasks, identify
+delegable work before reading large files or drafting code in Codex. Delegate
+source tracing, build log triage, fixture analysis, test and patch drafts,
+routine refactoring, documentation and preliminary review.
 
 1. Check `craft-anything-cli ai list` to confirm the selected backend is enabled
    and points to local Ollama at `http://127.0.0.1:11434/v1`.
@@ -22,14 +24,20 @@ drafting unit tests, and proposing a focused patch.
    changes, or further delegation.
 3. Always name the backend explicitly. For example, run
    `craft-anything-cli chat --backend Qwen3-Coder-30B 'Suggest three edge cases for parsing a hexadecimal CANopen object index. Answer briefly without tools or further delegation.'`
-4. If the primary worker is unavailable or unsuitable, use another verified
-   local Ollama backend or handle the task directly. Never invoke Codex
+4. Allow slow local requests to finish. If a response misses the task, narrow
+   the prompt once when useful. Prefer verified local **Qwen3-Coder-Next**
+   for harder tasks or as a fallback. Avoid repeating known failure patterns.
+   Use Codex directly when local work is unsuitable, fails verification, or
+   would cost more cloud tokens to coordinate than to do directly. Never invoke Codex
    recursively, including through the Craft Anything `Codex` backend, a CLI
    subprocess, or a worker.
 
-Minimize cloud token use by keeping bulk analysis local and carrying forward
-only relevant findings and evidence. Skip delegation when its overhead exceeds
-the benefit. Preserve correctness, maintainability, and test coverage.
+Keep bulk data local. Use shell filters to feed relevant, sanitized excerpts
+directly to workers. Capture verbose output locally and bring back only the
+needed findings, source references, proposed diffs and failing test details.
+Request concise answers or patch-only output. Batch related questions when
+they share context. Avoid copying entire files, logs or worker transcripts into
+Codex or independently redrafting work that passes review.
 
 ## Verification and records
 
@@ -41,7 +49,10 @@ Report any checks that could not run and the remaining uncertainty.
 For each delegation that influences a decision, implementation, or test, record
 the task, backend, outcome (accepted, revised, rejected, or failed), and
 verification evidence in the task summary or existing work log. Include
-significant failed attempts. Keep entries brief and omit sensitive data.
+significant failed attempts. Record local input and output tokens when reported.
+For substantial tasks, summarize local usage and explain any significant work
+that stayed in Codex. Do not equate local tokens with cloud tokens saved.
+Keep entries brief and omit sensitive data.
 
 ## License and approvals
 
