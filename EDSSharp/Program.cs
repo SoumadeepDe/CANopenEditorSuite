@@ -2,207 +2,200 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using libEDSsharp;
 
 namespace EDSSharp
 {
-    class Program
+    internal class Program
     {
-        static libEDSsharp.EDSsharp eds = new EDSsharp();
+        private enum ExitCode { Success = 0, Usage = 2, Input = 3, Output = 4 }
 
-        static void Main(string[] args)
+        private static int Main(string[] args)
         {
+            if (args.Length == 1 && (args[0] == "--help" || args[0] == "-h"))
+            {
+                PrintHelpText(Console.Out);
+                return (int)ExitCode.Success;
+            }
+
+            var options = new Dictionary<string, string>();
+            for (int i = 0; i < args.Length; i += 2)
+            {
+                string option = args[i];
+                if (option != "--infile" && option != "--outfile" && option != "--type")
+                    return UsageError("Unknown option: " + option);
+                if (options.ContainsKey(option))
+                    return UsageError("Duplicate option: " + option);
+                if (i + 1 >= args.Length || string.IsNullOrWhiteSpace(args[i + 1]) ||
+                    args[i + 1].StartsWith("--", StringComparison.Ordinal))
+                    return UsageError("Missing value for " + option);
+                options.Add(option, args[i + 1]);
+            }
+
+            if (!options.TryGetValue("--infile", out string input) ||
+                !options.TryGetValue("--outfile", out string output))
+                return UsageError("Both --infile and --outfile are required.");
+            options.TryGetValue("--type", out string type);
+
+            ExporterDescriptor exporter;
+            string extension;
             try
             {
+                extension = Path.GetExtension(input).ToLowerInvariant();
+                if (extension != ".eds" && extension != ".xdd")
+                    return UsageError("Unsupported input extension: " + extension);
 
-                Dictionary<string, string> argskvp = new Dictionary<string, string>();
+                exporter = FindMatchingExporter(output, type);
+                if (exporter == null)
+                    return UsageError("Unknown, ambiguous or incompatible output format. Check --outfile and --type.");
+            }
+            catch (ArgumentException ex)
+            {
+                return UsageError(ex.Message);
+            }
 
-                for (int argv = 0; argv < (args.Length - 1); argv++)
+            Warnings.warning_list.Clear();
+            var failure = ExitCode.Input;
+            try
+            {
+                EDSsharp device;
+                if (extension == ".xdd")
                 {
-                    if (args[argv] == "--infile")
+                    device = XddLoader.Load(input);
+                    device.projectFilename = input;
+                }
+                else
+                {
+                    device = new EDSsharp();
+                    device.Loadfile(input, strict: true);
+                    foreach (int address in device.md.objectlist.Values)
                     {
-                        argskvp.Add("--infile", args[++argv]);
-                    }
-                    else if (args[argv] == "--outfile")
-                    {
-                        argskvp.Add("--outfile", args[++argv]);
-                    }
-                    else if (args[argv] == "--type")
-                    {
-                        argskvp.Add("--type", args[++argv]);
+                        // SupportedObjects reads hexadecimal addresses through signed Int16.
+                        ushort index = unchecked((ushort)address);
+                        if (!device.ods.ContainsKey(index))
+                            throw new InvalidDataException($"Missing mandatory OD entry 0x{index:X4}.");
                     }
                 }
 
+                failure = ExitCode.Output;
+                Export(Path.GetFullPath(output), exporter, device);
+            }
+            catch (Exception ex)
+            {
+                string path = failure == ExitCode.Input ? input : output;
+                Console.Error.WriteLine($"{failure} error ({path}): {ex.Message}");
+                return (int)failure;
+            }
+            finally
+            {
+                foreach (string warning in Warnings.warning_list)
+                    Console.Error.WriteLine("WARNING: " + warning);
+            }
 
-                if (argskvp.ContainsKey("--infile") && argskvp.ContainsKey("--outfile"))
+            Console.WriteLine("Successful conversion");
+            return (int)ExitCode.Success;
+        }
+
+        private static string TypeName(ExporterDescriptor exporter) => exporter.Description.Replace(" ", "");
+
+        private static ExporterDescriptor FindMatchingExporter(string output, string type)
+        {
+            string extension = Path.GetExtension(output);
+            var candidates = Filetypes.GetExporters().Where(exporter =>
+                exporter.Filetypes.Contains(extension, StringComparer.OrdinalIgnoreCase) ||
+                (extension.Length == 0 && exporter.Flags.HasFlag(ExporterDescriptor.ExporterFlags.CanOpenNode)));
+
+            if (type != null)
+                candidates = candidates.Where(e => TypeName(e).Equals(type, StringComparison.OrdinalIgnoreCase));
+
+            var matches = candidates.Take(2).ToArray();
+            return matches.Length == 1 ? matches[0] : null;
+        }
+
+        private static void Export(string path, ExporterDescriptor exporter, EDSsharp device)
+        {
+            string directory = Path.GetDirectoryName(path);
+            if (!Directory.Exists(directory))
+                throw new DirectoryNotFoundException(directory);
+            device.fi.exportFolder = directory;
+            string name = Path.GetFileName(path);
+            string stem = Path.GetFileNameWithoutExtension(name);
+            if (string.IsNullOrEmpty(stem) || name == "." || name == "..")
+                throw new ArgumentException("Expected an output filename.");
+
+            // Preserve the basename embedded in XDD and C while isolating failed writes.
+            string stage = Path.Combine(directory, ".edssharp-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(stage);
+            bool complete = false;
+            try
+            {
+                exporter.Func(Path.Combine(stage, name), new List<EDSsharp> { device });
+                if (exporter.Flags.HasFlag(ExporterDescriptor.ExporterFlags.CanOpenNode))
                 {
-                    string infile = argskvp["--infile"];
-                    string outfile = argskvp["--outfile"];
-                    string outtype = "";
-                    if (argskvp.ContainsKey("--type"))
+                    string header = stem + ".h";
+                    string backup = Path.Combine(stage, header + ".bak");
+                    PublishFile(stage, directory, header, backup);
+                    try
                     {
-                        outtype = argskvp["--type"];
+                        PublishFile(stage, directory, stem + ".c");
                     }
-
-
-                    switch (Path.GetExtension(infile).ToLower())
+                    catch
                     {
-                        case ".xdd":
-                            openXDDfile(infile);
-                            break;
-
-                        case ".eds":
-                            openEDSfile(infile);
-                            break;
-
-
-                        default:
-                            Program.WriteError("Invalid INFILE extension.");
-                            PrintHelpText();
-                            return;
-
-                    }
-                    if(eds != null)
-                    {
-                        Export(outfile, outtype);
-                        Console.WriteLine("Successful conversion");
-                    }
-                    else
-                    {
-                        Program.WriteError("Invalid XDD INFILE.");
-                        PrintHelpText();
+                        string target = Path.Combine(directory, header);
+                        if (File.Exists(backup))
+                            File.Replace(backup, target, null);
+                        else
+                            File.Delete(target);
+                        throw;
                     }
                 }
                 else
                 {
-                    Program.WriteError("INFILE or OUTFILE missing.");
-                    PrintHelpText();
+                    PublishFile(stage, directory, name);
                 }
+                complete = true;
             }
-            catch(Exception e)
+            finally
             {
-                Console.WriteLine(e.ToString());
-                Console.WriteLine("");
-                Program.WriteError("Invalid EDS INFILE.");
-                PrintHelpText();
+                try
+                {
+                    // Do not delete the user's last good copy if rollback itself failed.
+                    if (!complete && File.Exists(Path.Combine(stage, stem + ".h.bak")))
+                        Console.Error.WriteLine("Header backup retained in " + stage);
+                    else
+                        Directory.Delete(stage, true);
+                }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+                {
+                    Console.Error.WriteLine($"WARNING: Could not remove {stage}: {ex.Message}");
+                }
             }
         }
 
-        private static void WriteError(string message)
+        private static void PublishFile(string stage, string directory, string file, string backup = null)
         {
-            Console.ForegroundColor = ConsoleColor.Red;
+            string target = Path.Combine(directory, file);
+            string source = Path.Combine(stage, file);
+            if (File.Exists(target))
+                File.Replace(source, target, backup);
+            else
+                File.Move(source, target);
+        }
+
+        private static int UsageError(string message)
+        {
             Console.Error.WriteLine(message);
-            Console.ResetColor();
-            Console.WriteLine("");
+            PrintHelpText(Console.Error);
+            return (int)ExitCode.Usage;
         }
 
-        private static void openEDSfile(string infile)
+        private static void PrintHelpText(TextWriter writer)
         {
-            eds.Loadfile(infile);
-        }
-
-        private static void openXDDfile(string path)
-        {
-            eds = XddLoader.Load(path);
-
-            eds.projectFilename = path;
-        }
-
-        private static void Export(string outpath, string outType)
-        {
-            outpath = Path.GetFullPath(outpath);
-
-            string savePath = Path.GetDirectoryName(outpath);
-
-            eds.fi.exportFolder = savePath;
-
-            Warnings.warning_list.Clear();
-
-            var exporterDef = FindMatchingExporter(outpath, outType);
-
-            if(exporterDef == null)
-            {
-                throw new Exception("Unable to find matching exporter)");
-            }
-
-            var edss = new List<EDSsharp> { eds };
-            exporterDef.Func(outpath, edss);
-
-            foreach(string warning in Warnings.warning_list)
-            {
-                Console.WriteLine("WARNING :" + warning);
-            }
-
-        }
-
-        static ExporterDescriptor FindMatchingExporter(string outpath, string outType)
-        {
-            //Find exporter(s) matching the file extension
-            var exporters = Filetypes.GetExporters();
-
-            var outFiletype = Path.GetExtension(outpath);
-            var exporterMatchingFiletype = new List<ExporterDescriptor>();
-            foreach (var exporter in exporters)
-            {
-                foreach (var type in exporter.Filetypes)
-                {
-                    if (type == outFiletype)
-                    {
-                        exporterMatchingFiletype.Add(exporter);
-                        break;
-                    }
-                }
-            }
-
-            if (exporterMatchingFiletype.Count == 1)
-            {
-                //If only one match we use that one.
-                return exporterMatchingFiletype[0];
-            }
-
-            //If multiple or zero matches use type
-            foreach (var exporter in exporters)
-            {
-                if (exporter.Description.Replace(" ", null) == outType)
-                {
-                    return exporter;
-                }
-            }
-            return null;
-        }
-
-        static void PrintHelpText()
-        {
-            string name = Path.GetFileNameWithoutExtension(Environment.GetCommandLineArgs()[0]);
-            Console.WriteLine($"Usage: {name} --infile FILE1 --outfile FILE2 [--type EXPORTER]");
-            Console.WriteLine("Converts a given XDD or EDS file to many other available types.");
-            Console.WriteLine($"Example: {name} --infile project.xdd --outfile map.md --type NetworkPDOReport");
-            Console.WriteLine("");
-            Console.WriteLine("FILE1 shall be a .xdd or .eds file.");
-            Console.WriteLine("FILE2 shall have the extension of one of the supported exporters below.");
-            Console.WriteLine("EXPORTER shall be one of the listed exporters below IF AND ONLY IF multiple of them support your output file extension.");
-            Console.WriteLine("");
-            Console.WriteLine("Exporter types:");
-
-            var exporters = Filetypes.GetExporters();
-            foreach (var exporter in exporters)
-            {
-                string filetypes = "";
-                for (int i = 0; i < exporter.Filetypes.Length; i++)
-                {
-                    filetypes += exporter.Filetypes[i];
-                    //add seperator char if multiple filetypes
-                    if(i +1 != exporter.Filetypes.Length)
-                    {
-                        filetypes += ',';
-                    }
-                }
-
-                string description = $"  {exporter.Description.Replace(" ",null)} [{filetypes}]";
-                Console.WriteLine(description);
-            }
+            writer.WriteLine("Usage: EDSSharp --infile INPUT --outfile OUTPUT [--type EXPORTER]");
+            writer.WriteLine("Input must be .xdd or .eds. Specify --type for ambiguous extensions or a C output stem.");
+            writer.WriteLine("Example: EDSSharp --infile project.xdd --outfile OD.h --type CanOpenNodeV4");
+            foreach (var exporter in Filetypes.GetExporters().OrderBy(TypeName, StringComparer.Ordinal))
+                writer.WriteLine($"  {TypeName(exporter)} [{string.Join(",", exporter.Filetypes)}]");
         }
     }
 }

@@ -7,6 +7,26 @@ namespace Tests
     public class PDOHelperTests : libEDSsharp.EDSsharp
     {
 
+        [Theory]
+        [InlineData(0x1400, 0x1600)]
+        [InlineData(0x1800, 0x1A00)]
+        public void MappingFixturePreservesActiveWordAndSevenSpareSlots(int communication, int mapping)
+        {
+            var value = new ODentry("Value", 0x2000, DataType.UNSIGNED16, "42", AccessType.rw, PDOMappingType.optional);
+            ods.Add(value.Index, value);
+            var helper = new PDOHelper(this);
+            helper.addPDOslot((ushort)communication);
+            helper.pdoslots[0].Mapping.Add(new PDOMappingEntry(value));
+            helper.buildmappingsfromlists(true);
+
+            var entries = ods[(ushort)mapping].subobjects;
+            Assert.Equal("1", entries[0].defaultvalue);
+            Assert.Equal("0x20000010", entries[1].defaultvalue);
+            for (ushort i = 2; i <= 8; i++)
+                Assert.Equal("0x00000000", entries[i].defaultvalue);
+            Assert.Empty(VerifyPDOMapping());
+        }
+
         [Fact]
         public void Test_TPDO()
         {

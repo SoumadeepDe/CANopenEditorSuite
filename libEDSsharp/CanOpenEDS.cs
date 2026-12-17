@@ -833,6 +833,12 @@ namespace libEDSsharp
 
         public void Loadfile(string filename)
         {
+            Loadfile(filename, strict: false);
+        }
+
+        /// <summary>Strict conversions must not silently drop malformed OD entries.</summary>
+        public void Loadfile(string filename, bool strict)
+        {
             projectFilename = filename;
 
             if (Path.GetExtension(filename).ToLower() == ".eds")
@@ -861,7 +867,12 @@ namespace libEDSsharp
             foreach (KeyValuePair<string, Dictionary<string, string>> kvp in eds)
             {
                 try { ParseEDSentry(kvp); }
-                catch (Exception) { Console.WriteLine("** ALL GONE WRONG **" + kvp); }
+                catch (Exception ex)
+                {
+                    if (strict)
+                        throw new InvalidDataException($"Invalid EDS section [{kvp.Key}]: {ex.Message}", ex);
+                    Warnings.AddWarning($"Could not import EDS section [{kvp.Key}]: {ex.Message}");
+                }
             }
 
             if (eds.ContainsKey("FileInfo"))

@@ -28,7 +28,7 @@ namespace libEDSsharp
             /// <summary>
             /// CanOpenNode related
             /// </summary>
-            CanOpenNode = 3,
+            CanOpenNode = 4,
         }
         /// <summary>
         /// short human readable description

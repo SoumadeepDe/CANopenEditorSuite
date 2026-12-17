@@ -21,6 +21,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Net;
 
 namespace libEDSsharp
 {
@@ -41,8 +42,8 @@ namespace libEDSsharp
             {
                 new ExporterDescriptor("Documentation HTML", new string[] { ".html" }, ExporterDescriptor.ExporterFlags.Documentation, delegate (string filepath, List<EDSsharp> edss)
                 {
-                    var e = new DocumentationGenMarkup();
-                    e.genmddoc(filepath, edss[0]);
+                    var e = new DocumentationGenHtml();
+                    e.genhtmldoc(filepath, edss[0]);
                 })
             };
         }
@@ -59,7 +60,7 @@ namespace libEDSsharp
 
            file.Write("<!DOCTYPE html><html><head><meta charset=\"utf-8\"><link rel=\"stylesheet\" type=\"text/css\" href=\"style.css\" /></head><body>");
 
-           file.Write(string.Format("<h1> {0} Documentation </h1>",eds.di.ProductName));
+           file.Write(string.Format("<h1> {0} Documentation </h1>", WebUtility.HtmlEncode(eds.di.ProductName)));
 
            file.Write("<h2>Device Information</h2>");
 
@@ -128,11 +129,11 @@ namespace libEDSsharp
             if (od.parent == null)
             {
                 file.Write("<hr/>");
-                file.Write(String.Format("<h3>0x{0:x4} - {1}</h3>", od.Index, od.parameter_name));
+                file.Write(String.Format("<h3>0x{0:x4} - {1}</h3>", od.Index, WebUtility.HtmlEncode(od.parameter_name)));
             }
             else
             {
-                file.Write(String.Format("<h3>0x{0:x4} sub 0x{2:x2} - {1}</h3>", od.Index, od.parameter_name,od.Subindex));
+                file.Write(String.Format("<h3>0x{0:x4} sub 0x{2:x2} - {1}</h3>", od.Index, WebUtility.HtmlEncode(od.parameter_name),od.Subindex));
             }
 
             file.Write("<table id=\"odentry\">");
@@ -158,7 +159,7 @@ namespace libEDSsharp
 
             file.Write("</table>");
 
-            string description = od.Description;
+            string description = WebUtility.HtmlEncode(od.Description);
             file.Write(string.Format("<pre>{0}</pre>", description));
 
             foreach (KeyValuePair<UInt16,ODentry> sub in od.subobjects)
@@ -177,7 +178,7 @@ namespace libEDSsharp
         {
             if (b == null)
                 b = "";
-            file.Write("<tr><td>{0}</td><td>{1}</td></tr>", a, b.ToString());
+            file.Write("<tr><td>{0}</td><td>{1}</td></tr>", a, WebUtility.HtmlEncode(b.ToString()));
         }
         /// <summary>
         /// Write a html table header with 2 elements to file
@@ -186,7 +187,7 @@ namespace libEDSsharp
         /// <param name="b"></param>
         void write2linetableheader(string a, object b)
         {
-            file.Write("<tr><th>{0}</th><th>{1}</th></tr>",a,b.ToString());
+            file.Write("<tr><th>{0}</th><th>{1}</th></tr>",a, WebUtility.HtmlEncode(b?.ToString()));
         }
         /// <summary>
         /// Returns the datatype of a object dictionary

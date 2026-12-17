@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Diagnostics;
 using System.Linq;
 using System.Xml;
 using System.Xml.Linq;
@@ -72,19 +71,8 @@ namespace Tests
         {
             string source = Write(legacy, false);
             string output = Path.Combine(folder, "converted.eds");
-            using (var process = new Process())
-            {
-                process.StartInfo = new ProcessStartInfo
-                {
-                    FileName = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "EDSSharp.exe"),
-                    Arguments = "--infile \"" + source + "\" --outfile \"" + output + "\"",
-                    UseShellExecute = false,
-                    CreateNoWindow = true
-                };
-                process.Start();
-                Assert.True(process.WaitForExit(10000), "CLI import timed out");
-                Assert.Equal(0, process.ExitCode);
-            }
+            var result = CliRunner.Run(folder, "--infile", source, "--outfile", output);
+            Assert.True(result.ExitCode == 0, result.Error);
             var loaded = new EDSsharp();
             loaded.Loadfile(output);
             Assert.Equal("42", loaded.ods[0x2000].defaultvalue);
