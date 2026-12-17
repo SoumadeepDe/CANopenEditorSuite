@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk" InitialTargets="AssignInformationalVersion">
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <!-- Match the platforms exposed by the consuming Windows solutions. -->
     <Platforms>AnyCPU;x64</Platforms>
@@ -13,7 +13,7 @@
     <Company></Company>
     <Configuration></Configuration>
     <Description></Description>
-    <InformationalVersion></InformationalVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Product>libEDSsharp</Product>
     <Copyright>Copyright ©  2016</Copyright>
     <AssemblyTitle>libEDSsharp</AssemblyTitle>
@@ -22,15 +22,21 @@
     <NeutralLanguage></NeutralLanguage>
   </PropertyGroup>
 
-  <Target Name="AssignInformationalVersion" >
-    <Exec Command="git describe --tags --long --dirty" ConsoleToMSBuild="true">
-      <Output TaskParameter="ConsoleOutput" PropertyName="gitInfo" />
+  <!-- Archives have no Git metadata. Do not pick up a containing repository. -->
+  <Target Name="AssignInformationalVersion" BeforeTargets="GetAssemblyVersion"
+          Condition="'$(InformationalVersion)' == ''">
+    <Exec Condition="Exists('$(MSBuildProjectDirectory)/../.git')"
+          Command="git describe --always --tags --long --dirty"
+          ConsoleToMSBuild="true" IgnoreExitCode="true" StandardErrorImportance="Low">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_GitDescription" />
+      <Output TaskParameter="ExitCode" PropertyName="_GitExitCode" />
     </Exec>
     <PropertyGroup>
-      <InformationalVersion>$(gitInfo)</InformationalVersion>
+      <InformationalVersion Condition="'$(_GitExitCode)' == '0'">$(_GitDescription)</InformationalVersion>
+      <InformationalVersion Condition="'$(InformationalVersion)' == ''">$(Version)-archive</InformationalVersion>
     </PropertyGroup>
   </Target>
-  
+
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
     <DocumentationFile>docs\libEDSsharp.xml</DocumentationFile>
   </PropertyGroup>
@@ -50,22 +56,29 @@
   <ItemGroup>
     <PackageReference Include="System.CodeDom" Version="8.0.0" Condition="'$(TargetFramework)' == 'net8.0'" />
     <PackageReference Include="Google.Protobuf" Version="3.27.2" />
-    <PackageReference Include="Google.Protobuf.Tools" Version="3.27.2" />
-    <PackageReference Include="AutoMapper" Version="16.2.0" />
+    <PackageReference Include="Google.Protobuf.Tools" Version="3.27.2" GeneratePathProperty="true" PrivateAssets="all" />
+    <PackageReference Include="AutoMapper" Version="16.3.0" />
     <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.10" />
   </ItemGroup>
 
+  <PropertyGroup>
+    <_ProtoTools>$(PkgGoogle_Protobuf_Tools)/tools</_ProtoTools>
+    <ProtocPath Condition="'$(ProtocPath)' == '' and $([MSBuild]::IsOSPlatform('Linux'))">$(_ProtoTools)/linux_x64/protoc</ProtocPath>
+    <ProtocPath Condition="'$(ProtocPath)' == '' and $([MSBuild]::IsOSPlatform('OSX'))">$(_ProtoTools)/macosx_x64/protoc</ProtocPath>
+    <ProtocPath Condition="'$(ProtocPath)' == '' and $([MSBuild]::IsOSPlatform('Windows'))">$(_ProtoTools)/windows_x64/protoc.exe</ProtocPath>
+  </PropertyGroup>
+
+  <!-- Ignore generated files left by older checkouts. Each build has its own output. -->
   <ItemGroup>
-    <Protobuf Include="proto/CanOpen.proto" />
+    <Compile Remove="proto/*.cs" />
   </ItemGroup>
-
-  <Target Name="protocolBufferGenerator" BeforeTargets="BeforeBuild" Inputs="@(Protobuf)" Outputs="bin\$(Configuration)\$(TargetFramework)\blazor_components.dll">
-    <Exec Command="$(NugetPackageRoot)google.protobuf.tools/3.27.2/tools/linux_x64/protoc --proto_path=$(NugetPackageRoot)google.protobuf.tools/3.27.2/tools/ --proto_path=%(Protobuf.RelativeDir) --csharp_out=./proto %(Protobuf.RelativeDir)%(Protobuf.Filename)%(Protobuf.Extension)" Condition="$([MSBuild]::IsOSPlatform('Linux'))" />
-    <Exec Command="$(NugetPackageRoot)google.protobuf.tools/3.27.2/tools/macosx_x64/protoc --proto_path=$(NugetPackageRoot)google.protobuf.tools/3.27.2/tools/ --proto_path=%(Protobuf.RelativeDir) --csharp_out=./proto %(Protobuf.RelativeDir)%(Protobuf.Filename)%(Protobuf.Extension)" Condition="$([MSBuild]::IsOSPlatform('OSX'))" />
-    <Exec Command="$(NugetPackageRoot)google.protobuf.tools\3.27.2\tools\windows_x64\protoc --proto_path=$(NugetPackageRoot)google.protobuf.tools\3.27.2\tools\ --proto_path=%(Protobuf.RelativeDir) --csharp_out=.\proto %(Protobuf.RelativeDir)%(Protobuf.Filename)%(Protobuf.Extension)" Condition="$([MSBuild]::IsOSPlatform('Windows'))" />
+  <Target Name="GenerateCanOpenProto" BeforeTargets="CoreCompile"
+          Inputs="proto/CanOpen.proto;$(ProtocPath);$(MSBuildProjectFullPath)"
+          Outputs="$(IntermediateOutputPath)CanOpen.cs">
+    <Exec Command="&quot;$(ProtocPath)&quot; --proto_path=&quot;$(_ProtoTools)&quot; --proto_path=proto --csharp_out=&quot;$(IntermediateOutputPath).&quot; proto/CanOpen.proto" />
     <ItemGroup>
-      <Compile Include="proto/*.cs" KeepDuplicates="false" />
-    </ItemGroup>    
+      <Compile Include="$(IntermediateOutputPath)CanOpen.cs" />
+      <FileWrites Include="$(IntermediateOutputPath)CanOpen.cs" />
+    </ItemGroup>
   </Target>
-
 </Project>
