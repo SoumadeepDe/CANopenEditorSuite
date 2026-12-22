@@ -1,0 +1,199 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:EDSEditorGUI2.ViewModels" x:Class="EDSEditorGUI2.Views.WorkbenchWindow"
+        x:DataType="vm:WorkbenchViewModel" Title="CANopen Editor" Width="1280" Height="780"
+        MinWidth="600" MinHeight="340">
+  <Window.Styles>
+    <StyleInclude Source="/Workbench.axaml"/>
+  </Window.Styles>
+  <Grid RowDefinitions="Auto,Auto,*,Auto,Auto" x:Name="Shell">
+    <Border Classes="surface">
+      <Menu Background="Transparent">
+        <MenuItem Header="_File" >
+          <MenuItem Header="_New device" Click="New" InputGesture="Ctrl+N"/>
+          <MenuItem Header="_Open XDD 1.1…" Click="Open" InputGesture="Ctrl+O"/>
+          <Separator/>
+          <MenuItem Header="_Save" Click="Save" InputGesture="Ctrl+S" IsEnabled="{Binding HasDocument}"/>
+          <MenuItem Header="Save _As…" Click="SaveAs" InputGesture="Ctrl+Shift+S" IsEnabled="{Binding HasDocument}"/>
+          <MenuItem x:Name="ExportMenu" Header="_Export copy…" IsEnabled="{Binding CanGenerate}" InputGesture="Ctrl+E"/>
+          <MenuItem Header="_Close device" Click="CloseDevice" InputGesture="Ctrl+W" IsEnabled="{Binding HasDocument}"/>
+          <Separator/>
+          <MenuItem Header="E_xit" Click="Quit"/>
+        </MenuItem>
+        <MenuItem Header="_Edit" >
+          <MenuItem Header="_Undo" Click="Undo" InputGesture="Ctrl+Z" IsEnabled="{Binding CanUndo}"/>
+          <MenuItem Header="_Redo" Click="Redo" InputGesture="Ctrl+Y" IsEnabled="{Binding CanRedo}"/>
+          <MenuItem Header="Find object" Click="FindObject" InputGesture="Ctrl+F" IsEnabled="{Binding HasDocument}"/>
+        </MenuItem>
+        <MenuItem Header="_Device" IsEnabled="{Binding HasDocument}">
+          <MenuItem Header="Device Information" Click="Navigate" Tag="0"/>
+          <MenuItem Header="Object Dictionary" Click="Navigate" InputGesture="Ctrl+D" Tag="1"/>
+          <MenuItem Header="Transmit PDOs" Click="Navigate" Tag="2"/>
+          <MenuItem Header="Receive PDOs" Click="Navigate" Tag="3"/>
+          <MenuItem Header="Profiles" Click="Navigate" Tag="4"/>
+        </MenuItem>
+        <MenuItem Header="_Tools" >
+          <MenuItem Header="Validate mappings and counts" Click="Validate" InputGesture="F7" IsEnabled="{Binding HasDocument}"/>
+          <MenuItem Header="Generate CANopenNode V4…" Click="Generate" IsEnabled="{Binding CanGenerate}"/>
+        </MenuItem>
+        <MenuItem Header="_View" >
+          <MenuItem x:Name="ExplorerMenu" Header="Toggle explorer" Click="ToggleExplorer" InputGesture="Ctrl+B"/>
+          <MenuItem Header="Toggle diagnostics" Click="ToggleLog" InputGesture="F8"/>
+          <Separator/>
+          <MenuItem Header="System theme" Click="SetTheme" Tag="System"/>
+          <MenuItem Header="Light theme" Click="SetTheme" Tag="Light"/>
+          <MenuItem Header="Dark theme" Click="SetTheme" Tag="Dark"/>
+        </MenuItem>
+        <MenuItem Header="_Help" >
+          <MenuItem Header="Commands and shortcuts" Click="Help"/>
+          <MenuItem Header="About CANopen Editor" Click="About"/>
+        </MenuItem>
+      </Menu>
+    </Border>
+    <Border Grid.Row="1" Classes="surface" Padding="8,4">
+      <WrapPanel x:Name="Toolbar">
+        <Button Classes="tool" x:Name="NewButton" Click="New" ToolTip.Tip="New (Ctrl+N)">
+          <StackPanel Orientation="Horizontal" Spacing="7">
+            <PathIcon Data="{DynamicResource New}" Foreground="{DynamicResource Accent}"/>
+            <TextBlock Text="New"/>
+          </StackPanel>
+        </Button>
+        <Button Classes="tool" x:Name="OpenButton" Click="Open" ToolTip.Tip="Open (Ctrl+O)">
+          <StackPanel Orientation="Horizontal" Spacing="7">
+            <PathIcon Data="{DynamicResource Open}" Foreground="{DynamicResource Accent}"/>
+            <TextBlock Text="Open"/>
+          </StackPanel>
+        </Button>
+        <Button Classes="tool" x:Name="SaveButton" Click="Save" ToolTip.Tip="Save (Ctrl+S)" IsEnabled="{Binding HasDocument}">
+          <StackPanel Orientation="Horizontal" Spacing="7">
+            <PathIcon Data="{DynamicResource Save}" Foreground="{DynamicResource Accent}"/>
+            <TextBlock Text="Save"/>
+          </StackPanel>
+        </Button>
+        <Button Classes="tool" x:Name="SaveAsButton" Click="SaveAs" ToolTip.Tip="Save As (Ctrl+Shift+S)" IsEnabled="{Binding HasDocument}">
+          <StackPanel Orientation="Horizontal" Spacing="7">
+            <PathIcon Data="{DynamicResource SaveAs}" Foreground="{DynamicResource Accent}"/>
+            <TextBlock Text="Save As"/>
+          </StackPanel>
+        </Button>
+        <Border Width="1" Margin="6,5" Background="{DynamicResource Line}"/>
+        <Button Classes="tool" x:Name="UndoButton" Click="Undo" ToolTip.Tip="Undo (Ctrl+Z)" IsEnabled="{Binding CanUndo}">
+          <StackPanel Orientation="Horizontal" Spacing="7">
+            <PathIcon Data="{DynamicResource Undo}" Foreground="{DynamicResource Accent}"/>
+            <TextBlock Text="Undo"/>
+          </StackPanel>
+        </Button>
+        <Button Classes="tool" x:Name="RedoButton" Click="Redo" ToolTip.Tip="Redo (Ctrl+Y)" IsEnabled="{Binding CanRedo}">
+          <StackPanel Orientation="Horizontal" Spacing="7">
+            <PathIcon Data="{DynamicResource Redo}" Foreground="{DynamicResource Accent}"/>
+            <TextBlock Text="Redo"/>
+          </StackPanel>
+        </Button>
+        <Border Width="1" Margin="6,5" Background="{DynamicResource Line}"/>
+        <Button Classes="tool" x:Name="ValidateButton" Click="Validate" ToolTip.Tip="Validate mappings and counts (F7)" IsEnabled="{Binding HasDocument}">
+          <StackPanel Orientation="Horizontal" Spacing="7">
+            <PathIcon Data="{DynamicResource Validate}" Foreground="{DynamicResource Accent}"/>
+            <TextBlock Text="Validate"/>
+          </StackPanel>
+        </Button>
+        <Button Classes="tool" x:Name="GenerateButton" Click="Generate" ToolTip.Tip="Save first, then generate CANopenNode V4" IsEnabled="{Binding CanGenerate}">
+          <StackPanel Orientation="Horizontal" Spacing="7">
+            <PathIcon Data="{DynamicResource Generate}" Foreground="{DynamicResource Accent}"/>
+            <TextBlock Text="Generate Code"/>
+          </StackPanel>
+        </Button>
+      </WrapPanel>
+    </Border>
+    <Grid Grid.Row="2" ColumnDefinitions="196,4,*" x:Name="Layout">
+      <Border x:Name="Navigation" Background="{DynamicResource Surface}">
+        <ScrollViewer>
+          <StackPanel Margin="8,14" Spacing="8">
+            <TextBlock Margin="9,2" Classes="kicker" Text="DEVICE EXPLORER"/>
+            <ListBox x:Name="Explorer" SelectionChanged="SelectWorkspace" AutomationProperties.Name="Device explorer">
+              <ListBoxItem>
+                <StackPanel Orientation="Horizontal" Spacing="9">
+                  <PathIcon Data="{DynamicResource Chip}" Foreground="{DynamicResource Muted}"/>
+                  <TextBlock Text="Device Information"/>
+                </StackPanel>
+              </ListBoxItem>
+              <ListBoxItem>
+                <StackPanel Orientation="Horizontal" Spacing="9">
+                  <PathIcon Data="{DynamicResource GridIcon}" Foreground="{DynamicResource Muted}"/>
+                  <TextBlock Text="Object Dictionary"/>
+                </StackPanel>
+              </ListBoxItem>
+              <ListBoxItem>
+                <StackPanel Orientation="Horizontal" Spacing="9">
+                  <PathIcon Data="{DynamicResource Tx}" Foreground="{DynamicResource Muted}"/>
+                  <TextBlock Text="Transmit PDOs"/>
+                </StackPanel>
+              </ListBoxItem>
+              <ListBoxItem>
+                <StackPanel Orientation="Horizontal" Spacing="9">
+                  <PathIcon Data="{DynamicResource Rx}" Foreground="{DynamicResource Muted}"/>
+                  <TextBlock Text="Receive PDOs"/>
+                </StackPanel>
+              </ListBoxItem>
+              <ListBoxItem>
+                <StackPanel Orientation="Horizontal" Spacing="9">
+                  <PathIcon Data="{DynamicResource Profiles}" Foreground="{DynamicResource Muted}"/>
+                  <TextBlock Text="Profiles"/>
+                </StackPanel>
+              </ListBoxItem>
+              <ListBoxItem IsEnabled="False" ToolTip.Tip="Module editing unavailable">
+                <StackPanel Orientation="Horizontal" Spacing="9">
+                  <PathIcon Data="{DynamicResource Modules}" Foreground="{DynamicResource Muted}"/>
+                  <TextBlock Text="Modules"/>
+                </StackPanel>
+              </ListBoxItem>
+            </ListBox>
+          </StackPanel>
+        </ScrollViewer>
+      </Border>
+      <GridSplitter Grid.Column="1" x:Name="Divider" ResizeDirection="Columns"/>
+      <ContentControl Grid.Column="2" x:Name="Workspace" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+      <ScrollViewer Grid.ColumnSpan="3" IsVisible="{Binding !HasDocument}">
+        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12" Margin="24">
+          <StackPanel Orientation="Horizontal" Spacing="14">
+            <PathIcon Width="36" Height="36" Data="{DynamicResource Mark}" Foreground="{DynamicResource Accent}"/>
+            <TextBlock Text="CANopen Editor" FontSize="26" FontWeight="SemiBold"/>
+          </StackPanel>
+          <TextBlock Classes="muted" Text="Open an XDD 1.1 device or start with a minimal object dictionary." TextWrapping="Wrap"/>
+          <WrapPanel Margin="0,8,0,0">
+            <Button Classes="primary" Click="Open" Content="Open device…"/>
+            <Button Margin="8,0" Click="New" Content="New device"/>
+          </WrapPanel>
+        </StackPanel>
+      </ScrollViewer>
+    </Grid>
+    <Grid Grid.Row="3" x:Name="Diagnostics" RowDefinitions="Auto,*" IsVisible="False" Background="{DynamicResource Surface}">
+      <DockPanel Margin="12,0">
+        <Button DockPanel.Dock="Right" Classes="tool" Click="ToggleLog" Content="Hide   F8"/>
+        <TextBlock VerticalAlignment="Center" Classes="section" Text="Diagnostics and output"/>
+      </DockPanel>
+      <ScrollViewer Grid.Row="1" x:Name="OutputScroll" Margin="12,0,12,8">
+        <SelectableTextBlock Text="{Binding Log}" TextWrapping="Wrap"/>
+      </ScrollViewer>
+    </Grid>
+    <Border Grid.Row="4" Classes="surface" BorderThickness="0,1,0,0" Padding="8,0">
+      <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto">
+        <TextBlock MaxWidth="180" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Text="{Binding Filename}"/>
+        <TextBlock Grid.Column="1" Margin="10,0" Foreground="{DynamicResource Accent}" VerticalAlignment="Center" Text="{Binding State}"/>
+        <TextBlock Grid.Column="2" Margin="8,0" TextTrimming="CharacterEllipsis" Classes="muted" VerticalAlignment="Center" Text="{Binding Result}" ToolTip.Tip="{Binding Result}"/>
+        <TextBlock Grid.Column="3" Margin="10,0" VerticalAlignment="Center" Text="{Binding Validation}"/>
+        <Button Grid.Column="4" Classes="tool" Content="Diagnostics" Click="ToggleLog"/>
+      </Grid>
+    </Border>
+    <Border Grid.RowSpan="5" Background="{DynamicResource CanvasBrush}" x:Name="Confirm" IsVisible="False">
+      <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="12" Margin="12">
+        <TextBlock Classes="title" Text="Save changes before continuing?"/>
+        <TextBlock Classes="muted" TextWrapping="Wrap" Text="Saving includes pending edits. Discard removes all changes since the last save."/>
+        <TextBlock x:Name="SaveError" Classes="error" Text=""/>
+        <WrapPanel>
+          <Button Classes="primary" Click="SaveContinue" Content="Save"/>
+          <Button Margin="8,0" Click="Discard" Content="Discard changes"/>
+          <Button x:Name="CancelButton" Click="Cancel" Content="Cancel"/>
+        </WrapPanel>
+      </StackPanel>
+    </Border>
+  </Grid>
+</Window>

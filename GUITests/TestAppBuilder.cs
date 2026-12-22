@@ -8,5 +8,6 @@ public class TestAppBuilder
 {
     public static AppBuilder BuildAvaloniaApp() => AppBuilder.Configure<App>()
             .UseSkia() // enable Skia renderer
+        .WithInterFont()
         .UseHeadless(new AvaloniaHeadlessPlatformOptions() { UseHeadlessDrawing = false });
 }

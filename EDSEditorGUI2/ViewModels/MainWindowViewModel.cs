@@ -75,64 +75,8 @@ public partial class MainWindowViewModel : ViewModelBase
     /// <param name="offsets">list of offsets in profile import</param>
     public void UpdateMergeStatus(List<int> offsets)
     {
-        if (SelectedDevice is not null && MergeStatus.Count != 0)
-        {
-            foreach (var obj in MergeStatus)
-            {
-                //first calculate all the offsets
-                //remember that the number of offsets could have changed
-                List<ODIndexMergeOffsetStatus> objectOffset = [];
-                foreach (var offset in offsets)
-                {
-                    int mergeIndex = obj.OriginalIndex + offset;
-                    objectOffset.Add(new(mergeIndex, false));
-                }
-                obj.Offsets = objectOffset;
-            }
-
-            // check for collision with selected device objects
-            foreach (var obj in MergeStatus)
-            {
-                foreach (var offsetStatus in obj.Offsets)
-                {
-                    foreach (var ob in SelectedDevice.Objects)
-                    {
-                        if (offsetStatus.Index == ob.Key.ToInteger())
-                        {
-                            offsetStatus.Collision = true;
-                            offsetStatus.Index *= -1;
-                        }
-                    }
-                }
-            }
-
-            // check for collision with other offsets objects, collum by collum
-            var numberOfOffsets = MergeStatus[0].Offsets.Count;
-
-            // Check each collum from left to right.
-            // you only check for collision with collums to the left
-            for (int i = 0; i < numberOfOffsets; i++)
-            {
-                foreach (var leftRow in MergeStatus)
-                {
-                    int rightCollumIndex = leftRow.Offsets[i].Index;
-                    for (int j = i; j >= 0; j--)
-                    {
-                        if (j != i)
-                        {
-                            foreach (var rightRow in MergeStatus)
-                            {
-                                int leftCollumIndex = rightRow.Offsets[j].Index;
-                                if (rightCollumIndex == leftCollumIndex)
-                                {
-                                    leftRow.Offsets[i].Collision = true;
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        if (SelectedDevice != null)
+            ProfileMerge.Preview(MergeStatus, SelectedDevice.Objects, offsets);
     }
 #pragma warning disable CA1822 // Mark members as static
     public string Greeting => "Welcome to Avalonia!";

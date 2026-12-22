@@ -201,6 +201,10 @@ public class ImportTests : IDisposable
         //1004 Check that 1004 is merged from the first offsett without collision
         var index1004 = dc.SelectedDevice!.Objects["1004"];
         Assert.Equal("Manufacturer status register", index1004.Name);
+        Assert.NotSame(index1002, index1004);
+        string original = index1002.SubObjects[0].Value.DefaultValue;
+        index1004.SubObjects[0].Value.DefaultValue = "7";
+        Assert.Equal(original, index1002.SubObjects[0].Value.DefaultValue);
     }
 
     [AvaloniaFact]
@@ -216,6 +220,22 @@ public class ImportTests : IDisposable
 
         // Check that 1000 is not merged as it is not selected for insertion
         Assert.False(dc.SelectedDevice!.Objects.TryGetValue("1000", out var index1001));
+    }
+
+    [AvaloniaFact]
+    public void NonzeroOffsetKeepsOriginalAndOverflowIsBlocked()
+    {
+        var device = dc.SelectedDevice!.Objects;
+        device.AddIndex(0x1002, "Original", LibCanOpen.OdObject.Types.ObjectType.Var);
+        offsetsTextBox!.Text = "99999999999999999999999";
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(insert!.IsEnabled);
+        offsetsTextBox.Text = "2";
+        Dispatcher.UIThread.RunJobs();
+        insert.Focus();
+        window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+        Assert.Equal("Original", device["1002"].Name);
+        Assert.Equal("Manufacturer status register", device["1004"].Name);
     }
 
     [AvaloniaFact]

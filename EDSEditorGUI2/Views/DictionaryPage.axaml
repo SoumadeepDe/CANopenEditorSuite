@@ -1,0 +1,117 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:EDSEditorGUI2.ViewModels" x:Class="EDSEditorGUI2.Views.DictionaryPage"
+             x:DataType="vm:DictionaryEditorViewModel">
+  <Grid ColumnDefinitions="*,3,302" x:Name="Panels">
+    <Grid Margin="14,12" RowDefinitions="Auto,Auto,*,Auto">
+      <DockPanel>
+        <Button DockPanel.Dock="Right" Content="+  Add object" Classes="primary" Click="Add" x:Name="AddObject"/>
+        <TextBlock Classes="title" Text="Object Dictionary" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+      </DockPanel>
+      <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="0,10">
+        <TextBox x:Name="Search" Watermark="Find · Ctrl+F" AutomationProperties.Name="Find object"/>
+        <ComboBox Grid.Column="1" x:Name="Range" Margin="8,0,0,0" AutomationProperties.Name="Index range" MinWidth="140"/>
+      </Grid>
+      <DataGrid Grid.Row="2" x:Name="DictionaryGrid" SelectionMode="Single" FrozenColumnCount="1"
+                AutoGenerateColumns="False" CanUserSortColumns="True" CanUserReorderColumns="False"
+                AutomationProperties.Name="Object dictionary">
+        <DataGrid.ContextMenu>
+          <ContextMenu>
+            <MenuItem Header="Copy selected row" Click="Copy"/>
+            <MenuItem Header="Expand or collapse" Click="Expand" x:Name="ExpandItem"/>
+            <MenuItem Header="Add object…" Click="Add"/>
+          </ContextMenu>
+        </DataGrid.ContextMenu>
+        <DataGrid.Columns>
+          <DataGridTextColumn Header="Index" Width="90" MinWidth="90" Binding="{ReflectionBinding Address}"/>
+          <DataGridTextColumn Header="Sub" Width="74" MinWidth="74" CanUserSort="False" Binding="{ReflectionBinding Member}"/>
+          <DataGridTextColumn Header="Name" Width="*" MinWidth="150" Binding="{ReflectionBinding Name}"/>
+          <DataGridTextColumn Header="Object" Width="84" MinWidth="84" Binding="{ReflectionBinding Kind}"/>
+          <DataGridTextColumn Header="Type" Width="77" MinWidth="77" Binding="{ReflectionBinding Type}"/>
+          <DataGridTextColumn Header="SDO" Width="78" MinWidth="78" Binding="{ReflectionBinding Access}"/>
+          <DataGridTextColumn Header="Default" Width="101" MinWidth="101" Binding="{ReflectionBinding Value}"/>
+          <DataGridTextColumn Header="PDO" Width="78" MinWidth="78" Binding="{ReflectionBinding Mapping}"/>
+        </DataGrid.Columns>
+      </DataGrid>
+      <DockPanel Grid.Row="3" Margin="0,6,0,0">
+        <Button DockPanel.Dock="Right" x:Name="ToggleMembers" Classes="tool" Click="Expand" Content="Show members"/>
+        <TextBlock VerticalAlignment="Center" Classes="muted" x:Name="Count" TextTrimming="CharacterEllipsis"/>
+      </DockPanel>
+    </Grid>
+    <GridSplitter Grid.Column="1" ResizeDirection="Columns"/>
+    <Border Grid.Column="2" Background="{DynamicResource Surface}" Padding="14,14,12,8">
+      <ScrollViewer x:Name="Inspector">
+        <StackPanel Spacing="9" Margin="0,0,5,8">
+          <TextBlock Classes="kicker" Text="PROPERTIES"/>
+          <TextBlock Classes="section" TextWrapping="Wrap" x:Name="Heading"/>
+          <TextBlock Classes="muted" TextWrapping="Wrap" x:Name="Hint"/>
+          <Button x:Name="EditNode" Click="ShowNode" Content="CANopenNode properties…"/>
+          <StackPanel x:Name="NodePanel" Spacing="6" IsVisible="False">
+            <TextBlock Classes="section" Text="CANopenNode properties"/>
+            <StackPanel x:Name="RootProperties" Spacing="5">
+              <TextBlock Text="Count label"/>
+              <TextBox x:Name="CountLabel" AutomationProperties.Name="Count label" Watermark="Optional identifier"/>
+              <TextBlock Text="Storage group"/>
+              <TextBox x:Name="Storage" AutomationProperties.Name="Storage group"/>
+              <CheckBox x:Name="PdoFlags" Content="TPDO change-of-state flags"/>
+            </StackPanel>
+            <StackPanel x:Name="AccessPanel" Spacing="5">
+              <TextBlock Text="SRDO access"/>
+              <ComboBox x:Name="Srdo" AutomationProperties.Name="SRDO access"/>
+            </StackPanel>
+          </StackPanel>
+          <Grid x:Name="NewFields" ColumnDefinitions="*,8,*" RowDefinitions="Auto,Auto">
+            <TextBlock Text="Index · hex"/><TextBlock Grid.Column="2" Text="Object"/>
+            <TextBox Grid.Row="1" x:Name="Address" Text="{Binding Address}" AutomationProperties.Name="New index"/>
+            <ComboBox Grid.Row="1" Grid.Column="2" ItemsSource="{Binding Kinds}" SelectedItem="{Binding Kind}" AutomationProperties.Name="Object type"/>
+          </Grid>
+          <StackPanel x:Name="Fields" Spacing="5">
+            <TextBlock Text="Name"/>
+            <TextBox x:Name="FieldName" Text="{Binding Field.Name}" AutomationProperties.Name="Name"/>
+            <Grid ColumnDefinitions="*,8,*" RowDefinitions="Auto,Auto">
+              <TextBlock Text="Data type"/><TextBlock Grid.Column="2" Text="SDO access"/>
+              <ComboBox Grid.Row="1" x:Name="FieldType" ItemsSource="{Binding Types}" SelectedItem="{Binding Field.Type}" AutomationProperties.Name="Data type"/>
+              <ComboBox Grid.Row="1" Grid.Column="2" ItemsSource="{Binding Accesses}" SelectedItem="{Binding Field.Access}" AutomationProperties.Name="SDO access"/>
+            </Grid>
+          </StackPanel>
+          <Grid x:Name="Defaults" ColumnDefinitions="*,8,*" RowDefinitions="Auto,Auto">
+            <TextBlock Text="Default value"/>
+            <TextBox Grid.Row="1" x:Name="DefaultValue" Text="{Binding Field.Value}" AutomationProperties.Name="Default value"/>
+            <StackPanel Grid.RowSpan="2" Grid.Column="2" x:Name="Mapping">
+              <TextBlock Text="PDO mapping"/>
+              <ComboBox ItemsSource="{Binding Mappings}" SelectedItem="{Binding Field.Mapping}" AutomationProperties.Name="PDO mapping"/>
+            </StackPanel>
+          </Grid>
+          <StackPanel x:Name="Limits" Spacing="5">
+            <Grid ColumnDefinitions="*,8,*" RowDefinitions="Auto,Auto">
+              <TextBlock Text="Low limit"/><TextBlock Grid.Column="2" Text="High limit"/>
+              <TextBox Grid.Row="1" Text="{Binding Field.Low}" AutomationProperties.Name="Low limit"/>
+              <TextBox Grid.Row="1" Grid.Column="2" Text="{Binding Field.High}" AutomationProperties.Name="High limit"/>
+            </Grid>
+            <TextBlock Text="Description"/>
+            <TextBox Text="{Binding Field.Description}" TextWrapping="Wrap" AcceptsReturn="True" MaxHeight="120" AutomationProperties.Name="Description"/>
+          </StackPanel>
+          <TextBlock x:Name="Error" Classes="error" Text=""/>
+          <WrapPanel x:Name="Actions">
+            <Button x:Name="ApplyButton" Classes="primary" Click="Apply" Content="Apply"/>
+            <Button Click="Reset" Content="Reset" Margin="8,0"/>
+          </WrapPanel>
+          <Button x:Name="ToggleObject" Click="ToggleEnabled"/>
+          <Button x:Name="AppendMember" Content="+  Append member" Click="Append"/>
+          <StackPanel x:Name="Operations" Spacing="6">
+            <Separator/>
+            <TextBlock Classes="section" Text="Address operations"/>
+            <DockPanel x:Name="MovePanel">
+              <Button DockPanel.Dock="Right" Click="CloneObject" Content="Clone" Margin="4,0,0,0"/>
+              <Button DockPanel.Dock="Right" Click="Move" Content="Renumber" Margin="6,0,0,0"/>
+              <TextBox Text="{Binding Destination}" Watermark="Hex index" AutomationProperties.Name="Destination"/>
+            </DockPanel>
+            <DockPanel x:Name="DeletePanel">
+              <Button DockPanel.Dock="Right" Click="Delete" Content="Delete" Margin="6,0,0,0"/>
+              <TextBox Text="{Binding DeleteAddress}" Watermark="Retype index" AutomationProperties.Name="Confirm index"/>
+            </DockPanel>
+          </StackPanel>
+        </StackPanel>
+      </ScrollViewer>
+    </Border>
+  </Grid>
+</UserControl>

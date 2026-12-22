@@ -1902,55 +1902,9 @@ namespace libEDSsharp
         /// </summary>
         public List<string> VerifyPDOMapping()
         {
-            List<string> mappingErrors = new List<string>();
-
-            foreach (KeyValuePair<UInt16, ODentry> kvp in ods)
-            {
-                int indexPdo = kvp.Key;
-                if (!((indexPdo >= 0x1600 && indexPdo < 0x1800) || (indexPdo >= 0x1A00 && indexPdo < 0x1C00)))
-                    continue;
-
-                string PDO = indexPdo < 0x1800 ? "RPDO" : "TPDO";
-
-                ODentry odPdo = kvp.Value;
-                for (byte subIdxPdo = 1; subIdxPdo < odPdo.subobjects.Count; subIdxPdo++)
-                {
-                    UInt32 mapVal;
-                    try { mapVal = (UInt32)new System.ComponentModel.UInt32Converter().ConvertFromString(odPdo.subobjects[subIdxPdo].defaultvalue); }
-                    catch (Exception) { continue; }
-
-                    UInt16 mapIdx = (UInt16)(mapVal >> 16);
-                    UInt16 mapSub = (UInt16)((mapVal >> 8) & 0xFF);
-
-                    if (mapIdx < 0x1000)
-                        continue;
-
-                    bool missing = true;
-                    AccessPDO accessPDO = AccessPDO.no;
-                    if (ods.ContainsKey(mapIdx))
-                    {
-                        ODentry od = ods[mapIdx];
-                        if (!od.prop.CO_disabled)
-                        {
-                            if (od.objecttype == ObjectType.VAR)
-                            {
-                                missing = false;
-                                accessPDO = od.AccessPDO();
-                            }
-                            else if (od.subobjects.ContainsKey(mapSub))
-                            {
-                                missing = false;
-                                accessPDO = od.subobjects[mapSub].AccessPDO();
-                            }
-                        }
-                    }
-                    if (missing)
-                        mappingErrors.Add($"{PDO} 0x{indexPdo:X4},0x{subIdxPdo:X2}: missing OD entry 0x{mapIdx:X4},0x{mapSub:X2}");
-                    else if (accessPDO == AccessPDO.no || (PDO == "RPDO" && accessPDO == AccessPDO.t) || (PDO == "TPDO" && accessPDO == AccessPDO.r))
-                        mappingErrors.Add($"{PDO} 0x{indexPdo:X4},0x{subIdxPdo:X2}: not mappable OD entry 0x{mapIdx:X4},0x{mapSub:X2}");
-                }
-            }
-
+            var mappingErrors = new List<string>();
+            foreach (ushort index in ods.Keys.Where(PdoAudit.IsClassic))
+                mappingErrors.AddRange(PdoAudit.Inspect(this, index, out _));
             return mappingErrors;
         }
 

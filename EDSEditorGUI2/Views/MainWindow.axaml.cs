@@ -35,6 +35,25 @@ public partial class MainWindow : Window
         InitializeComponent();
         LoadProfileList();
     }
+    private void Quit(object? sender, RoutedEventArgs e) => Close();
+
+    private async void OpenProject(object? sender, RoutedEventArgs e)
+    {
+        OpenError.Text = "";
+        try
+        {
+            var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+            {
+                Title = "Open XDD 1.1 device",
+                FileTypeFilter = [new FilePickerFileType("XDD device") { Patterns = ["*.xdd", "*.XDD"] }]
+            });
+            if (files.Count == 0) return;
+            var path = files[0].TryGetLocalPath() ?? throw new IOException("Choose a local file.");
+            await new ProjectWindow(XddDocument.Open(path)).ShowDialog(this);
+        }
+        catch (Exception ex) { OpenError.Text = ex.Message; }
+    }
+
     private void LoadProfileList()
     {
         // load default profiles from the install directory
@@ -139,16 +158,24 @@ public partial class MainWindow : Window
             {
                 filePath = fileSource;
             }
-            var eds = XddLoader.Load(filePath);
-            var proto = MappingEDS.MapToProtobuffer(eds);
-            var viewModel = ProtobufferViewModelMapper.MapFromProtobuffer(proto);
-
-            if (DataContext is MainWindowViewModel dc && dc.SelectedDevice != null)
+            try
             {
-                var selectedObjects = dc.SelectedDevice.Objects;
-                dc.InitMergeStatus(viewModel, [0]);
-                await DialogHost.Show(Resources["InsertObjectsDialog"]!, "RootDialogHost", OnDialogClosing);
+                var eds = XddLoader.Load(filePath);
+                // The legacy projection stores VAR data directly on ODentry.
+                // Supply subindex 00 on this disposable profile copy for GUI2.
+                foreach (var obj in eds.ods.Values)
+                    if (obj.objecttype == ObjectType.VAR && obj.subobjects.Count == 0)
+                        obj.addsubobject(0, obj.Clone());
+                var proto = MappingEDS.MapToProtobuffer(eds);
+                var viewModel = ProtobufferViewModelMapper.MapFromProtobuffer(proto);
+
+                if (DataContext is MainWindowViewModel dc && dc.SelectedDevice != null)
+                {
+                    dc.InitMergeStatus(viewModel, [0]);
+                    await DialogHost.Show(Resources["InsertObjectsDialog"]!, "RootDialogHost", OnDialogClosing);
+                }
             }
+            catch (Exception ex) { OpenError.Text = ex.Message; }
         }
     }
     /// <summary>
@@ -163,16 +190,21 @@ public partial class MainWindow : Window
             // look for "words" containing numbers
             string pattern = @"\b\d+\b";
             List<int> offsets = [];
+            bool valid = !InsertObjects_Offsets.Text.Contains('-');
 
             foreach (Match match in Regex.Matches(InsertObjects_Offsets.Text, pattern,
                                     RegexOptions.None,
                                     TimeSpan.FromSeconds(1)))
             {
-                _ = int.TryParse(match.Value, out int result);
+                valid &= int.TryParse(match.Value, out int result);
                 offsets.Add(result);
             }
 
             dc.UpdateMergeStatus(offsets);
+            InsertObjects_Insert.IsEnabled = valid && offsets.Count > 0;
+            if (!valid)
+                foreach (var row in dc.MergeStatus)
+                    foreach (var cell in row.Offsets) cell.Collision = true;
 
             int columnsNeeded = 2 + offsets.Count;
             while (grid.Columns.Count != columnsNeeded)
@@ -227,34 +259,8 @@ public partial class MainWindow : Window
         {
             if (e.Parameter is not null && (string)e.Parameter == "insert" && dc.SelectedDevice != null)
             {
-                //Merging MergeStatus into SelectedDevice.Objects.Data
-                foreach (var insertObj in dc.MergeStatus)
-                {
-                    if (insertObj.Insert)
-                    {
-                        bool matched = false;
-                        foreach (var orgObj in dc.SelectedDevice.Objects)
-                        {
-                            var indexAsInteger = orgObj.Key.ToInteger();
-                            if (indexAsInteger == (insertObj.OriginalIndex + dc.InsertObjectsOffset))
-                            {
-                                dc.SelectedDevice.Objects[orgObj.Key] = insertObj.Object;
-                                matched = true;
-                            }
-                        }
-                        if (!matched)
-                        {
-                            foreach (var offset in insertObj.Offsets)
-                            {
-                                if (offset.Collision == false)
-                                {
-                                    string strIndex = offset.Index.ToString("X2");
-                                    dc.SelectedDevice.Objects[strIndex] = insertObj.Object;
-                                }
-                            }
-                        }
-                    }
-                }
+                if (InsertObjects_Insert.IsEnabled)
+                    ProfileMerge.Apply(dc.MergeStatus, dc.SelectedDevice.Objects);
             }
             dc.MergeStatus.Clear();
             InsertObjects_Offsets.Text = "0";

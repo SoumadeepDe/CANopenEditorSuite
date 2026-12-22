@@ -34,5 +34,7 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+    <Compile Include="../Tests/EnrichedXddFixture.cs" Link="EnrichedXddFixture.cs" />
+    <None Include="../Tests/minimal_project.xdd" Link="minimal_project.xdd" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

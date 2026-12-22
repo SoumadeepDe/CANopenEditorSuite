@@ -1,0 +1,47 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:views="using:EDSEditorGUI2.Views"
+        x:Class="EDSEditorGUI2.Views.ProjectWindow" Width="920" Height="600"
+        MinWidth="700" MinHeight="420" WindowStartupLocation="CenterOwner">
+  <Grid RowDefinitions="Auto,Auto,*,Auto,Auto" Margin="18">
+    <DockPanel>
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+        <Button x:Name="DictionaryButton" Content="Dictionary…" HotKey="Ctrl+D" Click="EditDictionary"/>
+        <Button x:Name="RedoButton" Content="Redo" HotKey="Ctrl+Y" Click="Redo"/>
+        <Button x:Name="UndoButton" Content="Undo" Click="Undo" HotKey="Ctrl+Z"/>
+        <Button Content="Save as…" Click="SaveAs" HotKey="Ctrl+Shift+S"/>
+        <Button x:Name="SaveButton" Content="Save" Click="Save" HotKey="Ctrl+S"/>
+      </StackPanel>
+      <TextBlock x:Name="Product" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"/>
+    </DockPanel>
+    <TextBlock Grid.Row="1" x:Name="Notice" TextWrapping="Wrap" Margin="0,10"/>
+    <Grid Grid.Row="2" ColumnDefinitions="*,260">
+      <ListBox x:Name="Entries" AutomationProperties.Name="Object dictionary" SelectionChanged="SelectEntry">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="views:ProjectRow">
+            <Grid ColumnDefinitions="80,*,120">
+              <TextBlock Text="{Binding Address}"/>
+              <TextBlock Grid.Column="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+              <TextBlock Grid.Column="2" Text="{Binding Value}" TextTrimming="CharacterEllipsis"/>
+            </Grid>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+      <StackPanel Grid.Column="1" Margin="16,0,0,0" Spacing="10">
+        <TextBlock x:Name="Heading" FontWeight="SemiBold" TextWrapping="Wrap"/>
+        <TextBlock Text="Default value"/>
+        <TextBox x:Name="DefaultValue" AutomationProperties.Name="Default value" TextChanged="ValueChanged"/>
+        <TextBlock x:Name="Hint" TextWrapping="Wrap"/>
+        <Button x:Name="ApplyButton" Content="Apply" Click="Apply" IsDefault="True"/>
+        <Button Content="Revert field" Click="Revert"/>
+      </StackPanel>
+    </Grid>
+    <TextBlock Grid.Row="3" x:Name="Status" TextWrapping="Wrap" Margin="0,8"/>
+    <StackPanel Grid.Row="4" x:Name="Confirm" IsVisible="False" Orientation="Horizontal" Spacing="10">
+      <TextBlock Text="Unsaved changes" VerticalAlignment="Center"/>
+      <Button Content="Save and close" Click="SaveClose"/>
+      <Button Content="Discard and close" Click="Discard"/>
+      <Button Content="Keep editing" Click="CancelClose"/>
+    </StackPanel>
+  </Grid>
+</Window>

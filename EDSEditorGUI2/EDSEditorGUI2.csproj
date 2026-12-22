@@ -10,6 +10,8 @@
 
   <ItemGroup>
     <Folder Include="Models\" />
+    <EmbeddedResource Include="../Tests/minimal_project.xdd" LogicalName="Starter.xdd" />
+    <None Include="../EDSEditorGUI/Profiles/**/*.*" Link="Profiles/%(RecursiveDir)%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" />
     <AvaloniaResource Include="Assets\**" />
     <ProjectReference Include="..\libEDSsharp\libEDSsharp.csproj" />
   </ItemGroup>

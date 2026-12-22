@@ -2,7 +2,7 @@
 
 **Approved architecture** · Modernize GUI2 on a shared C# application layer. Preserve libEDSsharp and the Windows editor through migration. Release Linux x64 first. The first milestone a user can evaluate is editing a real XDD, saving it safely, reopening it and producing a matching CANopenNode V4 pair. A functioning menu alone does not meet that milestone.
 
-Phases 1 and 2 were authorized. Phase 3 and later steps await approval. Follow [AGENTS.md](../AGENTS.md) and [CONTRIBUTING.md](../CONTRIBUTING.md), including issue discussion for major changes, GPL-3.0 preservation and explicit approval for commits, pushes and system dependency installations.
+Phases 1 through 4 were authorized. Phase 5 awaits review and explicit approval. Follow [AGENTS.md](../AGENTS.md) and [CONTRIBUTING.md](../CONTRIBUTING.md), including issue discussion for major changes, GPL-3.0 preservation and explicit approval for commits, pushes and system dependency installations.
 
 ## Phase 1 · Assessment completed at f82f9d0
 
@@ -35,6 +35,8 @@ dotnet test GUITests/GUITests.csproj -c Release -f net8.0 -p:BuildNet8=true
 
 ## Phase 3 · Prove the editor decision with one complete workflow
 
+**Status** · [Phase 3 results](PHASE_3_RESULTS.md) cover the single-device implementation and headless trials. Interactive Linux verification remains open.
+
 **Dependencies** · Phase 2, D02, D07, D09. Introduce the document session and operation results without changing public file formats. Route a single GUI2 device and CLI conversion through the same service.
 
 - Open a copy of [minimal_project.xdd](../Tests/minimal_project.xdd) and an enriched fixture with order code, disabled entries, flags, a record and a mapping. Edit one scalar in GUI2. Save full XDD 1.1, close and reopen. Compare all untouched fields and report any unsupported extensions before saving.
@@ -46,9 +48,19 @@ dotnet test GUITests/GUITests.csproj -c Release -f net8.0 -p:BuildNet8=true
 
 ## Phase 4 · Make OD, profile and PDO edits safe
 
+**Status** · [Phase 4 implementation and verification](PHASE_4_RESULTS.md) cover a bounded XDD 1.1 editing surface. Native Linux and Windows checks remain open.
+
 **Dependencies** · Phase 3, D03, D04, D07. Move changes behind validated commands. Add typed address handling, explicit replacement and renumber policies, deep-copy profile insertion, undo and a single diagnostic view. Implement distinct RX/TX views over one decoder. Show bit allocation, invalid references, active count and unused capacity. Support keyboard editing alongside drag/drop.
 
 **Exit** · Run the D03 and D04 boundary cases against commands and headless controls. Adding, moving or deleting an address must update or explicitly reject affected mappings. After undo, failed edits and reload, compare all addresses, metadata and mapping words. Preserve disabled entries and vendor fields. Run existing [issue regression tests](../Tests/IssueRegressionTests.cs) on both hosts' shared logic.
+
+## Phase 4.5 · Professional desktop workstation
+
+[Parity follow-up](PHASE_4_5_PARITY.md) · [118 capability groups](parity/MATRIX.md). Review timing and current XDD changes first. Remaining work includes format preservation, network ownership, structural and type support, commissioning, preferences and reporting. Acceptance and Phase 5 remain blocked.
+
+[Implementation and verification](PHASE_4_5_RESULTS.md) integrate device, dictionary, profile and PDO editing in the default Avalonia window. [Design](phase-4.5/DESIGN.md) and [desktop review](phase-4.5/DESKTOP.md) cover visual quality, scaling and remaining native checks. The original in-memory GUI2 network screen remains available for compatibility.
+
+**Gate** · Review the Linux x64 artifacts and visual evidence with the engineering owner. Phase 5 has not started and requires explicit approval.
 
 ## Phase 5 · Qualify interchange and firmware output
 

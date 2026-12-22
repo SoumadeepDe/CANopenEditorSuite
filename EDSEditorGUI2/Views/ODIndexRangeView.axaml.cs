@@ -77,11 +77,6 @@ public partial class ODIndexRangeView : UserControl
         }
     }
 
-    private async void RemoveIndex(object? sender, RoutedEventArgs e)
-    {
-        await DialogHost.Show(Resources["NewIndexDialog"]!, "NoAnimationDialogHost");
-    }
-
     private void DataGrid_SelectionChanged(object? sender, Avalonia.Controls.SelectionChangedEventArgs e)
     {
     }

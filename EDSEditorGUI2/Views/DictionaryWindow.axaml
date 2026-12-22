@@ -1,0 +1,92 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:EDSEditorGUI2.ViewModels"
+        x:Class="EDSEditorGUI2.Views.DictionaryWindow" x:DataType="vm:DictionaryEditorViewModel"
+        Title="Object dictionary" Width="820" Height="610" MinWidth="680" MinHeight="500"
+        WindowStartupLocation="CenterOwner">
+  <Window.Styles>
+    <Style Selector="TextBlock.caption">
+      <Setter Property="VerticalAlignment" Value="Center"/>
+      <Setter Property="Margin" Value="0,0,12,0"/>
+    </Style>
+    <Style Selector="ComboBox"><Setter Property="HorizontalAlignment" Value="Stretch"/></Style>
+  </Window.Styles>
+  <Grid RowDefinitions="*,Auto,Auto" Margin="18">
+    <TabControl x:Name="Sections">
+      <TabItem Header="Objects">
+        <ScrollViewer>
+          <StackPanel Spacing="10" Margin="0,12">
+            <TextBlock Text="Manufacturer objects 2000–5FFF · Hex addresses · 00 means the whole object"/>
+            <Grid ColumnDefinitions="Auto,*,Auto,*,Auto,*,Auto">
+              <TextBlock Classes="caption" Text="Index"/>
+              <TextBox Grid.Column="1" AutomationProperties.Name="Object index" Text="{Binding Address}"/>
+              <TextBlock Grid.Column="2" Classes="caption" Margin="12,0" Text="Subindex"/>
+              <TextBox Grid.Column="3" AutomationProperties.Name="Subindex" Text="{Binding Member}"/>
+              <Button Grid.Column="4" Margin="10,0" Command="{Binding LoadCommand}" Content="Load"/>
+              <ComboBox Grid.Column="5" AutomationProperties.Name="Object kind" ItemsSource="{Binding Kinds}" SelectedItem="{Binding Kind}"/>
+              <Button Grid.Column="6" Margin="10,0,0,0" x:Name="CreateObject" Command="{Binding CreateCommand}" Content="Create"/>
+            </Grid>
+            <TextBlock Text="New arrays and records start with member 01. Append at the next free subindex."/>
+            <Grid ColumnDefinitions="110,*,92,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto">
+              <TextBlock Classes="caption" Text="Name"/>
+              <TextBox Grid.Column="1" x:Name="FieldName" AutomationProperties.Name="Name" Text="{Binding Field.Name}"/>
+              <TextBlock Grid.Column="2" Classes="caption" Margin="12,0" Text="Type"/>
+              <ComboBox Grid.Column="3" AutomationProperties.Name="Data type" ItemsSource="{Binding Types}" SelectedItem="{Binding Field.Type}"/>
+              <TextBlock Grid.Row="1" Classes="caption" Text="Access"/>
+              <ComboBox Grid.Row="1" Grid.Column="1" AutomationProperties.Name="Access" ItemsSource="{Binding Accesses}" SelectedItem="{Binding Field.Access}"/>
+              <TextBlock Grid.Row="1" Grid.Column="2" Classes="caption" Margin="12,0" Text="PDO"/>
+              <ComboBox Grid.Row="1" Grid.Column="3" AutomationProperties.Name="Mapping eligibility" ItemsSource="{Binding Mappings}" SelectedItem="{Binding Field.Mapping}"/>
+              <TextBlock Grid.Row="2" Classes="caption" Text="Default"/>
+              <TextBox Grid.Row="2" Grid.Column="1" AutomationProperties.Name="Default" Text="{Binding Field.Value}"/>
+              <TextBlock Grid.Row="3" Classes="caption" Text="Minimum"/>
+              <TextBox Grid.Row="3" Grid.Column="1" AutomationProperties.Name="Minimum" Text="{Binding Field.Low}"/>
+              <TextBlock Grid.Row="3" Grid.Column="2" Classes="caption" Margin="12,0" Text="Maximum"/>
+              <TextBox Grid.Row="3" Grid.Column="3" AutomationProperties.Name="Maximum" Text="{Binding Field.High}"/>
+              <TextBlock Grid.Row="4" Classes="caption" Text="Description"/>
+              <TextBox Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="3" AutomationProperties.Name="Description"
+                       Text="{Binding Field.Description}" TextWrapping="Wrap" AcceptsReturn="True" MaxHeight="90"/>
+            </Grid>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button Content="Update field" Command="{Binding UpdateCommand}"/>
+              <Button Content="Append member" Command="{Binding AppendCommand}"/>
+              <TextBox Watermark="New index" Width="120" AutomationProperties.Name="Destination" Text="{Binding Destination}"/>
+              <Button Content="Move object" Command="{Binding MoveCommand}"/>
+            </StackPanel>
+            <Separator/>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <TextBlock Classes="caption" Text="Retype index to delete object (00) or last member"/>
+              <TextBox Width="90" AutomationProperties.Name="Confirm index" Text="{Binding DeleteAddress}"/>
+              <Button Content="Delete" Command="{Binding DeleteCommand}"/>
+            </StackPanel>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+      <TabItem Header="Profiles">
+        <Grid RowDefinitions="Auto,Auto,*,Auto,Auto" Margin="0,12">
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <ComboBox Width="270" AutomationProperties.Name="Bundled profile" x:Name="Bundled"/>
+            <Button Content="Load profile" Click="LoadBundled"/>
+            <Button Content="Browse XPD or XDD…" Click="Browse"/>
+          </StackPanel>
+          <TextBlock Grid.Row="1" Margin="0,10" x:Name="ProfileName" Text="Choose an XDD 1.1 profile, then select one or more objects."/>
+          <ListBox Grid.Row="2" x:Name="Choices" SelectionMode="Multiple" AutomationProperties.Name="Profile objects"/>
+          <TextBlock Grid.Row="3" Text="Decimal offsets separated by spaces. Conflicts cancel the entire import." Margin="0,10"/>
+          <Grid Grid.Row="4" ColumnDefinitions="*,Auto,Auto">
+            <TextBox x:Name="Offsets" AutomationProperties.Name="Profile offsets" Text="0"/>
+            <Button Grid.Column="1" x:Name="PreviewProfile" Content="Preview" Margin="8,0" Click="Preview"/>
+            <Button Grid.Column="2" x:Name="Insert" Content="Apply profile" IsEnabled="False" Click="InsertProfile"/>
+          </Grid>
+        </Grid>
+      </TabItem>
+      <TabItem Header="RPDO" x:Name="Receive"/>
+      <TabItem Header="TPDO" x:Name="Transmit"/>
+    </TabControl>
+    <ScrollViewer Grid.Row="1" MaxHeight="90" Margin="0,10">
+      <TextBlock Text="{Binding Status}" TextWrapping="Wrap" AutomationProperties.Name="Operation result"/>
+    </ScrollViewer>
+    <DockPanel Grid.Row="2">
+      <Button DockPanel.Dock="Right" Content="Done" Click="Done"/>
+      <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="Apply changes before closing. Undo, redo and save in the device window."/>
+    </DockPanel>
+  </Grid>
+</Window>

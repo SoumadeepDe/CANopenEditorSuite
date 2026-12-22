@@ -22,27 +22,13 @@
         <Menu DockPanel.Dock="Top" x:Name="menu">
             <MenuItem Header="_File" x:Name="fileMenu" >
                 <MenuItem Header="_New" Command="{Binding AddNewDevice}"/>
-                <MenuItem Header="_Open"/>
-                <MenuItem Header="_Save Project" IsEnabled="{Binding SelectedDevice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-                <MenuItem Header="_Save Project AS..." IsEnabled="{Binding SelectedDevice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                <MenuItem Header="_Open XDD 1.1…" Click="OpenProject" HotKey="Ctrl+O"/>
                 <Separator/>
-                <MenuItem Header="Open _Network XML"/>
-                <MenuItem Header="Save Networ_k XML" IsEnabled="{Binding SelectedDevice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-                <Separator/>
-                <MenuItem Header="_Recent Files"/>
-                <Separator/>
-                <MenuItem Header="_Export" IsEnabled="{Binding SelectedDevice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-                <MenuItem Header="_Export CanOpenNode..." IsEnabled="{Binding SelectedDevice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-                <MenuItem Header="Save _All" IsEnabled="{Binding SelectedDevice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-                <Separator/>
-                <MenuItem Header="_Quit"/>
+                <MenuItem Header="_Quit" Click="Quit"/>
             </MenuItem>
             <MenuItem Header="_Insert Profile" x:Name="profileMenu" IsEnabled="{Binding SelectedDevice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-            <MenuItem Header="_Reports">
-            </MenuItem>
-            <MenuItem Header="Tools">
-            </MenuItem>
         </Menu>
+        <TextBlock x:Name="OpenError" DockPanel.Dock="Bottom" TextWrapping="Wrap" Margin="12"/>
         <StackPanel DockPanel.Dock="Left" Margin="20" Width="300">
           <ListBox ItemsSource="{Binding Network}" SelectedItem="{Binding SelectedDevice}">
             <ListBox.ItemTemplate>
@@ -64,7 +50,7 @@
     <StackPanel x:Key="InsertObjectsDialog" MaxWidth="900">
       <TextBlock Text="Target:" />
       <ComboBox x:Name="InsertObjects_target" ItemsSource="{Binding Network}" SelectedItem="{Binding SelectedDevice}" MaxDropDownHeight="100"  />
-      <TextBlock Text="Index Offset (single or space separated list for multiple insert)" />
+      <TextBlock Text="Nonnegative decimal offsets · Red collisions will be skipped. Existing objects are retained." />
 	  <TextBox x:Name="InsertObjects_Offsets" Watermark="1 100 500" Text="0" TextChanged="OnOffsetTextChanged"/>
 
       <ScrollViewer>

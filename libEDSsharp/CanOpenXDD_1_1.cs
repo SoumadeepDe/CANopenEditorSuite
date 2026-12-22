@@ -694,7 +694,7 @@ namespace libEDSsharp
             return props.ToArray();
         }
 
-        private ISO15745ProfileContainer Convert(EDSsharp eds, string fileName, bool deviceCommissioning, bool stripped)
+        internal ISO15745ProfileContainer Convert(EDSsharp eds, string fileName, bool deviceCommissioning, bool stripped)
         {
             // Get xdd template from eds (if memorized on xdd file open)
             ISO15745ProfileContainer container = eds.xddTemplate;

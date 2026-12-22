@@ -1,0 +1,135 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:EDSEditorGUI2.ViewModels" x:Class="EDSEditorGUI2.Views.PdoEditor" x:DataType="vm:PdoEditorViewModel">
+  <ScrollViewer>
+    <StackPanel Margin="14,12" Spacing="8">
+      <DockPanel>
+        <Button DockPanel.Dock="Right" x:Name="NewPair" Content="+  New pair" Click="NewPdo"/>
+        <TextBlock Classes="title" VerticalAlignment="Center" Text="{Binding Title}"/>
+      </DockPanel>
+      <TextBlock Classes="muted" x:Name="NoPairs" Text="No pairs yet. Choose an index and COB-ID, then append signals and create the pair." TextWrapping="Wrap"/>
+      <DataGrid x:Name="Pairs" SelectionMode="Single" MaxHeight="165" AutoGenerateColumns="False" AutomationProperties.Name="Communication and mapping pairs">
+        <DataGrid.Columns>
+          <DataGridTextColumn Header="Communication" Width="148" MinWidth="148" Binding="{ReflectionBinding Communication}"/>
+          <DataGridTextColumn Header="Mapping" Width="112" MinWidth="112" Binding="{ReflectionBinding Mapping}"/>
+          <DataGridTextColumn Header="COB-ID" Width="*" MinWidth="178" Binding="{ReflectionBinding Cob}"/>
+          <DataGridTextColumn Header="State" Width="108" MinWidth="108" Binding="{ReflectionBinding State}"/>
+          <DataGridTextColumn Header="Mapped" Width="96" MinWidth="96" Binding="{ReflectionBinding Count}"/>
+          <DataGridTextColumn Header="Bits" Width="92" MinWidth="92" Binding="{ReflectionBinding Used}"/>
+        </DataGrid.Columns>
+      </DataGrid>
+      <Border Classes="surface" Padding="12,8">
+        <StackPanel Spacing="6">
+          <WrapPanel>
+            <StackPanel Margin="0,0,12,0" Spacing="4">
+              <TextBlock Text="Index · hex"/>
+              <TextBox Width="94" IsReadOnly="{Binding Existing}" Text="{Binding Address}" ToolTip.Tip="{Binding Range}" AutomationProperties.Name="Communication index"/>
+            </StackPanel>
+            <StackPanel Margin="0,0,12,0" Spacing="4">
+              <TextBlock Text="COB-ID"/>
+              <TextBox Width="214" Text="{Binding Cob}" AutomationProperties.Name="COB-ID"/>
+            </StackPanel>
+            <StackPanel Margin="0,0,12,0" Spacing="4">
+              <TextBlock Text="Transmission type"/>
+              <TextBox Text="{Binding Transmission}" AutomationProperties.Name="Transmission type" ToolTip.Tip="0–240, 254 or 255"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Bottom" Margin="0,6,0,0">
+              <CheckBox x:Name="InactiveFlag" Content="Inactive" IsEnabled="{Binding CanToggle}" IsChecked="{Binding Inactive}" ToolTip.Tip="Set COB-ID bit 31 to disable this PDO"/>
+              <Button x:Name="CreatePair" Classes="primary" IsVisible="{Binding !Existing}" Content="Create pair" Command="{Binding CreateCommand}"/>
+              <Button x:Name="UpdatePair" Classes="primary" IsVisible="{Binding Existing}" Content="Apply changes" Command="{Binding UpdateCommand}"/>
+              <Button Content="Reset" Click="Reset"/>
+            </StackPanel>
+          </WrapPanel>
+          <WrapPanel>
+              <StackPanel Margin="0,2,16,0" Orientation="Horizontal" Spacing="4"
+                          IsVisible="{Binding HasInhibit}">
+                  <TextBlock Text="Inhibit (100 µs)"
+                             VerticalAlignment="Center"
+                             AutomationProperties.Name="Inhibit value in 100 microsecond units"/>
+                  <TextBox x:Name="InhibitInput" Width="84" AutomationProperties.Name="Inhibit value" Text="{Binding Inhibit}"/>
+              </StackPanel>
+
+              <StackPanel Margin="0,2,16,0" Orientation="Horizontal" Spacing="4"
+                          IsVisible="{Binding HasTimer}">
+                  <TextBlock Text="Event timer (ms)"
+                             VerticalAlignment="Center"
+                             AutomationProperties.Name="Event timer in milliseconds"/>
+                  <TextBox x:Name="TimerInput" Width="84" AutomationProperties.Name="Event timer value" Text="{Binding Timer}"/>
+              </StackPanel>
+
+              <StackPanel Margin="0,2,16,0" Orientation="Horizontal" Spacing="4"
+                          IsVisible="{Binding HasStart}">
+                  <TextBlock Text="SYNC start (0-240)"
+                             VerticalAlignment="Center"
+                             AutomationProperties.Name="SYNC start value range 0 to 240"/>
+                  <TextBox x:Name="StartValueInput" Width="84" AutomationProperties.Name="SYNC start value" Text="{Binding StartValue}"/>
+              </StackPanel>
+          </WrapPanel>
+          <TextBlock x:Name="Feedback" Classes="error" Text=""/>
+        </StackPanel>
+      </Border>
+      <Border Classes="surface" Padding="12,10">
+        <StackPanel Spacing="8">
+          <DockPanel>
+            <TextBlock DockPanel.Dock="Right" Foreground="{DynamicResource Accent}" Text="{Binding Usage}" TextWrapping="Wrap"/>
+            <TextBlock Classes="section" Text="Payload · classic CAN"/>
+          </DockPanel>
+          <UniformGrid Rows="1" Columns="8">
+            <TextBlock Classes="muted" Text="Byte 0"/>
+            <TextBlock Classes="muted" Text="Byte 1"/>
+            <TextBlock Classes="muted" Text="Byte 2"/>
+            <TextBlock Classes="muted" Text="Byte 3"/>
+            <TextBlock Classes="muted" Text="Byte 4"/>
+            <TextBlock Classes="muted" Text="Byte 5"/>
+            <TextBlock Classes="muted" Text="Byte 6"/>
+            <TextBlock Classes="muted" Text="Byte 7"/>
+          </UniformGrid>
+          <Grid x:Name="Payload" Height="36" Background="{DynamicResource CanvasBrush}"/>
+        </StackPanel>
+      </Border>
+      <Grid ColumnDefinitions="*,3,320" x:Name="MappingPanels">
+        <Border Classes="surface" Padding="10">
+          <Grid RowDefinitions="Auto,*,Auto">
+            <TextBlock Classes="section" Text="Mapped signals" Margin="0,0,0,8"/>
+            <DataGrid Grid.Row="1" x:Name="Mapped" ItemsSource="{Binding Signals}" SelectedIndex="{Binding SelectedSignal}"
+                      SelectionMode="Single" AutoGenerateColumns="False" CanUserSortColumns="False" CanUserReorderColumns="False"
+                      DragDrop.AllowDrop="True" AutomationProperties.Name="Signals in wire order" MinHeight="132" MaxHeight="160">
+              <DataGrid.Columns>
+                <DataGridTextColumn Header="Index" Width="82" MinWidth="82" Binding="{ReflectionBinding Address}"/>
+                <DataGridTextColumn Header="Sub" Width="54" MinWidth="68" Binding="{ReflectionBinding Member}"/>
+                <DataGridTextColumn Header="Name" Width="*" MinWidth="100" Binding="{ReflectionBinding Name}"/>
+                <DataGridTextColumn Header="Type" Width="84" MinWidth="84" Binding="{ReflectionBinding Type}"/>
+                <DataGridTextColumn Header="Bits" Width="58" MinWidth="68" Binding="{ReflectionBinding Bits}"/>
+                <DataGridTextColumn Header="Offset" Width="88" MinWidth="88" Binding="{ReflectionBinding Offset}"/>
+              </DataGrid.Columns>
+            </DataGrid>
+            <WrapPanel Grid.Row="2" Margin="0,8,0,0">
+              <Button x:Name="Up" Content="Move up" ToolTip.Tip="Alt+Up" Command="{Binding MoveUpCommand}"/>
+              <Button x:Name="Down" Content="Move down" Margin="6,0" ToolTip.Tip="Alt+Down" Command="{Binding MoveDownCommand}"/>
+              <Button x:Name="Remove" Content="Remove" ToolTip.Tip="Delete" Command="{Binding RemoveCommand}"/>
+            </WrapPanel>
+          </Grid>
+        </Border>
+        <GridSplitter Grid.Column="1" ResizeDirection="Columns"/>
+        <Border Grid.Column="2" Classes="surface" Padding="10">
+          <Grid RowDefinitions="Auto,*,Auto">
+            <TextBlock Classes="section" Text="Eligible objects" Margin="0,0,0,8"/>
+            <ListBox x:Name="Eligible" Grid.Row="1" ItemsSource="{Binding Choices}" SelectedItem="{Binding Selected}"
+                     AutomationProperties.Name="Eligible mapping targets" MinHeight="132" MaxHeight="160"/>
+            <WrapPanel Grid.Row="2" Margin="0,8,0,0">
+              <Button x:Name="AddWord" Content="Append" Command="{Binding AppendCommand}" ToolTip.Tip="Enter or drag to the mapped signals table"/>
+              <Button x:Name="Targets" Margin="8,0,0,0" Content="Refresh" Command="{Binding RefreshChoicesCommand}"/>
+            </WrapPanel>
+          </Grid>
+        </Border>
+      </Grid>
+      <Expander HorizontalAlignment="Stretch" Header="Mapping words and spare slots">
+        <StackPanel Spacing="6">
+          <TextBlock Text="Active words in wire order · decimal or 0x hexadecimal, separated by spaces" TextWrapping="Wrap"/>
+          <TextBox x:Name="ActiveWords" Text="{Binding Words}" TextWrapping="Wrap" AutomationProperties.Name="Active mapping words"/>
+          <CheckBox Content="Clear unused words on apply" IsChecked="{Binding ClearUnused}"/>
+          <TextBlock Text="{Binding Allocation}" TextWrapping="Wrap"/>
+        </StackPanel>
+      </Expander>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

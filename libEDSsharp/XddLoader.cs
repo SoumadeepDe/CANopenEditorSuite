@@ -17,30 +17,32 @@ namespace libEDSsharp
         public static EDSsharp Load(string filename)
         {
             using (XmlReader reader = CreateReader(filename))
-            {
-                reader.MoveToContent();
-                if (reader.LocalName != "ISO15745ProfileContainer")
-                {
-                    throw new InvalidDataException("Expected a CANopen XDD device description.");
-                }
+                return Load(reader, filename);
+        }
 
-                // ProfileBody.formatVersion can be 1.0 even in an XDD 1.1 file.
-                // The expanded root name identifies the actual serialization schema;
-                // namespace prefixes, file extensions and generator versions do not.
-                bool legacy = IsLegacyNamespace(reader.NamespaceURI);
-                EDSsharp result = legacy
-                    ? Convert(Deserialize<CanOpenXSD_1_0.ISO15745ProfileContainer>(reader))
-                    : Convert(Deserialize<CanOpenXSD_1_1.ISO15745ProfileContainer>(reader));
-                if (legacy)
-                {
-                    result.xddfilename_1_0 = filename;
-                }
-                else
-                {
-                    result.xddfilename_1_1 = filename;
-                }
-                return result;
+        internal static EDSsharp Load(XmlReader reader, string filename)
+        {
+            reader.MoveToContent();
+            if (reader.LocalName != "ISO15745ProfileContainer")
+            {
+                throw new InvalidDataException("Expected a CANopen XDD device description.");
             }
+            // ProfileBody.formatVersion can be 1.0 even in an XDD 1.1 file.
+            // The expanded root name identifies the actual serialization schema;
+            // namespace prefixes, file extensions and generator versions do not.
+            bool legacy = IsLegacyNamespace(reader.NamespaceURI);
+            EDSsharp result = legacy
+                ? Convert(Deserialize<CanOpenXSD_1_0.ISO15745ProfileContainer>(reader))
+                : Convert(Deserialize<CanOpenXSD_1_1.ISO15745ProfileContainer>(reader));
+            if (legacy)
+            {
+                result.xddfilename_1_0 = filename;
+            }
+            else
+            {
+                result.xddfilename_1_1 = filename;
+            }
+            return result;
         }
 
         public static List<EDSsharp> LoadNetwork(string filename)

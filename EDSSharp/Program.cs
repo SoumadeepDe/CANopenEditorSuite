@@ -61,8 +61,7 @@ namespace EDSSharp
                 EDSsharp device;
                 if (extension == ".xdd")
                 {
-                    device = XddLoader.Load(input);
-                    device.projectFilename = input;
+                    device = DeviceOperations.OpenXdd(input);
                 }
                 else
                 {
@@ -78,7 +77,7 @@ namespace EDSSharp
                 }
 
                 failure = ExitCode.Output;
-                Export(Path.GetFullPath(output), exporter, device);
+                DeviceOperations.Export(output, exporter, device);
             }
             catch (Exception ex)
             {
@@ -110,76 +109,6 @@ namespace EDSSharp
 
             var matches = candidates.Take(2).ToArray();
             return matches.Length == 1 ? matches[0] : null;
-        }
-
-        private static void Export(string path, ExporterDescriptor exporter, EDSsharp device)
-        {
-            string directory = Path.GetDirectoryName(path);
-            if (!Directory.Exists(directory))
-                throw new DirectoryNotFoundException(directory);
-            device.fi.exportFolder = directory;
-            string name = Path.GetFileName(path);
-            string stem = Path.GetFileNameWithoutExtension(name);
-            if (string.IsNullOrEmpty(stem) || name == "." || name == "..")
-                throw new ArgumentException("Expected an output filename.");
-
-            // Preserve the basename embedded in XDD and C while isolating failed writes.
-            string stage = Path.Combine(directory, ".edssharp-" + Guid.NewGuid().ToString("N"));
-            Directory.CreateDirectory(stage);
-            bool complete = false;
-            try
-            {
-                exporter.Func(Path.Combine(stage, name), new List<EDSsharp> { device });
-                if (exporter.Flags.HasFlag(ExporterDescriptor.ExporterFlags.CanOpenNode))
-                {
-                    string header = stem + ".h";
-                    string backup = Path.Combine(stage, header + ".bak");
-                    PublishFile(stage, directory, header, backup);
-                    try
-                    {
-                        PublishFile(stage, directory, stem + ".c");
-                    }
-                    catch
-                    {
-                        string target = Path.Combine(directory, header);
-                        if (File.Exists(backup))
-                            File.Replace(backup, target, null);
-                        else
-                            File.Delete(target);
-                        throw;
-                    }
-                }
-                else
-                {
-                    PublishFile(stage, directory, name);
-                }
-                complete = true;
-            }
-            finally
-            {
-                try
-                {
-                    // Do not delete the user's last good copy if rollback itself failed.
-                    if (!complete && File.Exists(Path.Combine(stage, stem + ".h.bak")))
-                        Console.Error.WriteLine("Header backup retained in " + stage);
-                    else
-                        Directory.Delete(stage, true);
-                }
-                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
-                {
-                    Console.Error.WriteLine($"WARNING: Could not remove {stage}: {ex.Message}");
-                }
-            }
-        }
-
-        private static void PublishFile(string stage, string directory, string file, string backup = null)
-        {
-            string target = Path.Combine(directory, file);
-            string source = Path.Combine(stage, file);
-            if (File.Exists(target))
-                File.Replace(source, target, backup);
-            else
-                File.Move(source, target);
         }
 
         private static int UsageError(string message)

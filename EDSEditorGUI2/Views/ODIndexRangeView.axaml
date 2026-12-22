@@ -23,18 +23,18 @@
       </DataGrid.Columns>
       <DataGrid.ContextMenu>
         <ContextMenu>
-          <MenuItem Header="Clone..."/>
+          <MenuItem Header="Clone..." IsEnabled="False"/>
           <MenuItem Header="Add..." Click="AddIndex">
             <MenuItem.Icon>
               <PathIcon Data="{StaticResource add_regular}" />
             </MenuItem.Icon>
           </MenuItem>
-          <MenuItem Header="Delete..." Click="RemoveIndex">
+          <MenuItem Header="Delete..." IsEnabled="False" ToolTip.Tip="Use Dictionary in an XDD device window.">
             <MenuItem.Icon>
               <PathIcon Data="{StaticResource remove_regular}" />
             </MenuItem.Icon>
           </MenuItem>
-          <MenuItem Header="Toggle..."/>
+          <MenuItem Header="Toggle..." IsEnabled="False"/>
         </ContextMenu>
       </DataGrid.ContextMenu>
     </DataGrid>

@@ -16,6 +16,9 @@ namespace libEDSsharp
         public ODentry entry;
         public int width;
 
+        // Legacy callers may set entry on a default-initialized struct.
+        internal int EffectiveWidth => width == 0 && entry != null ? entry.Sizeofdatatype() : width;
+
         public PDOMappingEntry(ODentry entry = null, int width = 0)
         {
             if ((entry != null) && (width == 0))
@@ -219,14 +222,12 @@ namespace libEDSsharp
         /// <param name="entry">OD entry to be mapped</param>
         public void insertMapping(int ordinal, PDOMappingEntry entry)
         {
-            int size = 0;
-            foreach(PDOMappingEntry e in Mapping)
+            if (entry.entry == null || entry.EffectiveWidth <= 0 ||
+                Mapping.Sum(m => (long)m.EffectiveWidth) + entry.EffectiveWidth > 64)
             {
-                size += e.width;
-            }
-
-            if (size + entry.width > 64)
+                Warnings.AddWarning($"PDO 0x{MappingIndex:X4}: choose a valid target that fits within 64 bits.");
                 return;
+            }
 
             Mapping.Insert(ordinal,entry);
         }
@@ -259,7 +260,7 @@ namespace libEDSsharp
         public void build_PDOlists()
         {
             pdoslots.Clear();
-            //List<ODentry> odl = new List<ODentry>();
+            managedIndices.Clear();
             build_PDOlist(0x1800,pdoslots);
             build_PDOlist(0x1400,pdoslots);
 
@@ -279,28 +280,33 @@ namespace libEDSsharp
                     if (od.prop.CO_disabled == true)
                         continue;
 
-                    //protect against not completed new CommunicationParamater sections
-                    //we probably could do better and do more checking but as long as
-                    //we protect against the subobjects[1] read in a few lines all else is
-                    //good
-                    if (od.subobjects.Count <= 1)
+                    ushort mapIndex = (ushort)(idx + 0x200);
+                    if (!od.subobjects.ContainsKey(1) || !od.subobjects.ContainsKey(2) ||
+                        !eds.ods.TryGetValue(mapIndex, out var mapping) || mapping.prop.CO_disabled)
                         continue;
-
+                    var errors = PdoAudit.Decode(eds, mapIndex, out _, out var words);
+                    if (errors.Count != 0)
+                    {
+                        Warnings.AddWarning(string.Join(Environment.NewLine, errors));
+                        continue;
+                    }
                     PDOSlot slot = new PDOSlot();
-
-                    slot.COB = eds.GetNodeID(od.subobjects[1].defaultvalue, out slot.nodeidpresent);
-
-                    if (od.Containssubindex(2))
-                        slot.transmissiontype = EDSsharp.ConvertToByte(od.Getsubobject(2).defaultvalue);
-                    
-                    if (od.Containssubindex(3))
-                        slot.inhibit = EDSsharp.ConvertToUInt16(od.Getsubobject(3).defaultvalue);
-
-                    if (od.Containssubindex(5))
-                        slot.eventtimer = EDSsharp.ConvertToUInt16(od.Getsubobject(5).defaultvalue);
-
-                    if (od.Containssubindex(6))                  
-                        slot.syncstart = EDSsharp.ConvertToByte(od.Getsubobject(6).defaultvalue);
+                    try
+                    {
+                        slot.COB = eds.GetNodeID(od.subobjects[1].defaultvalue, out slot.nodeidpresent);
+                        slot.transmissiontype = EDSsharp.ConvertToByte(od.subobjects[2].defaultvalue);
+                        if (od.Containssubindex(3))
+                            slot.inhibit = EDSsharp.ConvertToUInt16(od.Getsubobject(3).defaultvalue);
+                        if (od.Containssubindex(5))
+                            slot.eventtimer = EDSsharp.ConvertToUInt16(od.Getsubobject(5).defaultvalue);
+                        if (od.Containssubindex(6))
+                            slot.syncstart = EDSsharp.ConvertToByte(od.Getsubobject(6).defaultvalue);
+                    }
+                    catch (Exception ex) when (ex is FormatException || ex is OverflowException || ex is ArgumentException)
+                    {
+                        Warnings.AddWarning($"PDO 0x{idx:X4}: {ex.Message}");
+                        continue;
+                    }
 
                     slot.ConfigurationIndex = idx;
 
@@ -310,94 +316,19 @@ namespace libEDSsharp
                     slot.ConfigurationTemplate = od;
 
 
-                    Console.WriteLine(String.Format("Found PDO Entry {0:X4} {1:X3}", idx, slot.COB));
-
-                    //Look at mappings
-
-                    ODentry mapping = eds.Getobject((ushort)(idx + 0x200));
-
-                    if (mapping != null) {
-                        slot.DescriptionMap = mapping.Description; 
-                    }else
-                    {
-                        Console.WriteLine(string.Format("No mapping for index 0x{0:X4} should be at 0x{1:X4}", idx, idx + 0x200));
-                        continue;
-                    }
-
+                    slot.DescriptionMap = mapping.Description;
                     slot.MappingTemplate = mapping;
-                    managedIndices.Add(idx);
-                    managedIndices.Add((ushort)(idx + 0x200));
-                    uint totalsize = 0;
-
                     slot.mappingAccessType = mapping.accesstype;
                     slot.mappingloc = mapping.prop.CO_storageGroup;
-
-                    for (ushort subindex= 1; subindex<= mapping.Getmaxsubindex();subindex++)
+                    foreach (uint word in words)
                     {
-                        ODentry sub = mapping.Getsubobject(subindex);
-                        if (sub == null)
-                            continue;
-
-                        //Decode the mapping
-
-                        UInt32 data = 0;
-
-                        if (sub.defaultvalue.Length < 10)
-                            continue;
-
-                        if (sub.defaultvalue != "")
-                            data = Convert.ToUInt32(sub.defaultvalue, EDSsharp.Getbase(sub.defaultvalue));
-
-                        if (data == 0)
-                            continue;
-
-                        byte datasize = (byte)(data & 0x000000FF);
-                        UInt16 pdoindex = (UInt16)((data >> 16) & 0x0000FFFF);
-                        byte pdosub = (byte)((data >> 8) & 0x000000FF);
-
-                        totalsize += datasize;
-
-                        Console.WriteLine(string.Format("Mapping 0x{0:X4}/{1:X2} size {2}", pdoindex, pdosub, datasize));
-
-                        //validate this against what is in the actual object mapped
-                        try
-                        {
-                            var maptarget = new PDOMappingEntry(null, datasize);
-                            if (pdosub == 0)
-                            {
-                                if (eds.tryGetODEntry(pdoindex, out maptarget.entry) == false)
-                                {
-                                    Console.WriteLine("MAPPING FAILED");
-                                    //Critical PDO error
-                                    return;
-                                }
-                            }
-                            else
-                                maptarget.entry = eds.ods[pdoindex].Getsubobject(pdosub);
-                            // Check if mapped sub index was found in OD 
-                            if (maptarget.entry == null)         
-                            {
-                                Console.WriteLine("MAPPING FAILED, OBJEKT NOT FOUND");
-                                continue;
-                            }
-                            else if ((maptarget.entry.prop.CO_disabled == false) &&
-                                (datasize <= maptarget.entry.Sizeofdatatype()) && 
-                                (datasize > 0))
-                            {
-                                //mappingfail = false;
-                            }
-                            else
-                            {
-                                Console.WriteLine(String.Format("MAPPING FAILED {0} != {1}", datasize, maptarget.entry.Sizeofdatatype()));
-                            }
-
-                            slot.Mapping.Add(maptarget);
-                        }
-                        catch (Exception) { }
+                        var target = eds.Getobject((ushort)(word >> 16));
+                        if (target.objecttype != ObjectType.VAR)
+                            target = target.subobjects[(ushort)((word >> 8) & 255)];
+                        slot.Mapping.Add(new PDOMappingEntry(target, (int)(word & 255)));
                     }
-
-                    Console.WriteLine(String.Format("Total PDO Size {0}\n", totalsize));
-
+                    managedIndices.Add(idx);
+                    managedIndices.Add(mapIndex);
                     slots.Add(slot);
                 }
             }
@@ -413,6 +344,9 @@ namespace libEDSsharp
             var requestedIndices = new HashSet<ushort>();
             foreach (PDOSlot slot in pdoslots)
             {
+                if (slot.Mapping.Count > 255 || slot.Mapping.Any(m => m.entry == null || m.EffectiveWidth <= 0 || m.EffectiveWidth > 64)
+                    || slot.Mapping.Sum(m => m.EffectiveWidth) > 64)
+                    throw new InvalidOperationException($"Invalid mapping widths at 0x{slot.MappingIndex:X4}.");
                 foreach (ushort index in new[] { slot.ConfigurationIndex, slot.MappingIndex })
                 {
                     if (!requestedIndices.Add(index) || (eds.ods.ContainsKey(index) && !managedIndices.Contains(index)))
@@ -554,26 +488,27 @@ namespace libEDSsharp
                 sub.accesstype = EDSsharp.AccessType.rw;
                 mapping.addsubobject(0x00, sub);
 
-                byte mappingcount = 1;
+                int mappingcount = 1;
                 foreach (PDOMappingEntry mapslot in slot.Mapping)
                 {
-                    sub = new ODentry(String.Format("Application object {0:X}", mappingcount), (ushort)slot.MappingIndex, mappingcount);
+                    sub = new ODentry(String.Format("Application object {0:X}", mappingcount), (ushort)slot.MappingIndex, checked((byte)mappingcount));
                     sub.datatype = DataType.UNSIGNED32;
-                    sub.defaultvalue = string.Format("0x{0:X4}{1:X2}{2:X2}", mapslot.entry.Index, mapslot.entry.Subindex, mapslot.width);
+                    sub.defaultvalue = string.Format("0x{0:X4}{1:X2}{2:X2}", mapslot.entry.Index, mapslot.entry.Subindex, mapslot.EffectiveWidth);
                     sub.accesstype = EDSsharp.AccessType.rw;
-                    mapping.addsubobject(mappingcount, sub);
+                    mapping.addsubobject(checked((byte)mappingcount), sub);
 
                     mappingcount++;
 
                 }
 
-                for (; mappingcount <= 8; mappingcount++)
+                // Existing allocated spare slots may contain vendor-supplied words.
+                for (; slot.MappingTemplate == null && mappingcount <= 8; mappingcount++)
                 {
-                    sub = new ODentry(String.Format("Application object {0:X}", mappingcount), (ushort)slot.MappingIndex, mappingcount);
+                    sub = new ODentry(String.Format("Application object {0:X}", mappingcount), (ushort)slot.MappingIndex, checked((byte)mappingcount));
                     sub.datatype = DataType.UNSIGNED32;
                     sub.defaultvalue = "0x00000000";
                     sub.accesstype = EDSsharp.AccessType.rw;
-                    mapping.addsubobject(mappingcount, sub);
+                    mapping.addsubobject(checked((byte)mappingcount), sub);
                 }
                 mapping = PreserveMetadata(slot.MappingTemplate, mapping);
                 eds.ods[slot.MappingIndex] = mapping;

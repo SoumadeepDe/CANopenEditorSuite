@@ -1,0 +1,59 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="EDSEditorGUI2.Views.DevicePage">
+  <ScrollViewer>
+    <StackPanel Margin="20,16" Spacing="14" MaxWidth="1050">
+      <TextBlock Classes="title" Text="Device Information"/>
+      <Border Classes="surface" Padding="16">
+        <StackPanel Spacing="10">
+          <TextBlock Classes="section" Text="Device identity"/>
+          <Grid ColumnDefinitions="*,16,*" RowDefinitions="Auto,Auto,Auto,Auto">
+            <TextBlock Text="Product name"/>
+            <TextBlock Grid.Column="2" Text="Vendor name"/>
+            <TextBox Grid.Row="1" Margin="0,5,0,12" x:Name="Product" AutomationProperties.Name="Product name"/>
+            <TextBox Grid.Row="1" Grid.Column="2" Margin="0,5,0,12" x:Name="Vendor" AutomationProperties.Name="Vendor name"/>
+            <TextBlock Classes="muted" Grid.Row="2" Text="Product ID"/>
+            <TextBlock Classes="muted" Grid.Row="2" Grid.Column="2" Text="Vendor ID"/>
+            <TextBox Margin="0,4" Grid.Row="3" Watermark="Unspecified" AutomationProperties.Name="Product ID" x:Name="ProductId"/>
+            <TextBox Margin="0,4" Grid.Row="3" Watermark="Unspecified" Grid.Column="2" AutomationProperties.Name="Vendor ID" x:Name="VendorId"/>
+          </Grid>
+          <TextBlock Classes="muted" x:Name="Summary" TextWrapping="Wrap"/>
+        </StackPanel>
+      </Border>
+      <Border Classes="surface" Padding="16">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="section" Text="Communication capabilities"/>
+          <WrapPanel>
+            <CheckBox x:Name="Slave" Content="LSS slave" Margin="0,0,30,0"/>
+            <CheckBox x:Name="Master" Content="LSS master" Margin="0,0,30,0"/>
+            <CheckBox x:Name="Boot" Content="Boot-up master"/>
+          </WrapPanel>
+          <WrapPanel>
+            <CheckBox x:Name="GuardMaster" Content="Guarding master" MinWidth="146" Margin="0,0,18,0"/>
+            <CheckBox x:Name="GuardSlave" MinWidth="146" Margin="0,0,18,0" AutomationProperties.Name="Guarding slave"><TextBlock Text="Guarding slave" TextWrapping="NoWrap" MinWidth="112"/></CheckBox>
+            <TextBlock VerticalAlignment="Center" Text="Monitored nodes"/>
+            <TextBox x:Name="Nodes" Width="62" Margin="6,0,18,0" AutomationProperties.Name="Monitored nodes"/>
+            <TextBlock VerticalAlignment="Center" Text="Granularity"/>
+            <TextBox x:Name="Granularity" Width="62" Margin="6,0" AutomationProperties.Name="Granularity"/>
+          </WrapPanel>
+          <Separator/>
+          <TextBlock Classes="section" Text="Supported bit rates · kbit/s"/>
+          <WrapPanel x:Name="Rates"/>
+          <Separator/>
+          <Grid ColumnDefinitions="*,12,*,12,*" RowDefinitions="Auto,Auto">
+            <TextBlock Text="File version"/>
+            <TextBlock Grid.Column="2" Text="Created by"/>
+            <TextBlock Grid.Column="4" Text="Modified by"/>
+            <TextBox Grid.Row="1" x:Name="FileVersion" AutomationProperties.Name="File version"/>
+            <TextBox Grid.Row="1" Grid.Column="2" x:Name="Creator" AutomationProperties.Name="Created by"/>
+            <TextBox Grid.Row="1" Grid.Column="4" x:Name="Modifier" AutomationProperties.Name="Modified by"/>
+          </Grid>
+        </StackPanel>
+      </Border>
+      <TextBlock x:Name="Error" Classes="error" Text=""/>
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <Button x:Name="Apply" Classes="primary" Click="ApplyDevice" Content="Apply changes"/>
+        <Button Click="Reset" Content="Reset"/>
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>
